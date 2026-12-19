@@ -884,12 +884,12 @@ async function submitAirtimePurchase(event) {
     button.style.display="none";
     for(const id of ["airtimeNetwork","airtimeAmount","airtimeRecipient","airtimePayer","airtimePayerProvider"])document.getElementById(id).disabled=true;
     const waitBox=document.createElement("div");waitBox.className="checkout-wait";
-    waitBox.textContent="Payment request sent to "+payer+". "+(data.display_text||"Approve the MTN MoMo prompt on that phone.")+" Do not enter your PIN on this website.";
+    waitBox.textContent="Payment request sent to "+payer+". "+(data.display_text||"Approve the selected Mobile Money prompt on that phone.")+" Do not enter your PIN on this website.";
     feedback.replaceChildren(waitBox);
     checkAirtimeUntilFinished(data.order_id,data.tracking_token,waitBox);
   }catch(err){
     feedback.textContent=err.message||"Payment could not be started.";
-    button.disabled=false;button.textContent="Try MTN MoMo Again";
+    button.disabled=false;button.textContent="Try Mobile Money Again";
   }
 }
 
@@ -997,7 +997,7 @@ function openDataCheckout(pkg, packageName, displayedPrice) {
       const waitBox = document.createElement("div");
       waitBox.className = "checkout-wait";
       waitBox.textContent = "Payment request sent to " + paymentPhone + ". " +
-        (data.display_text || "Approve the MTN MoMo prompt on that phone.") +
+        (data.display_text || "Approve the selected Mobile Money prompt on that phone.") +
         " Do not enter your PIN on this website.";
       feedback.replaceChildren(waitBox);
 
@@ -1005,7 +1005,7 @@ function openDataCheckout(pkg, packageName, displayedPrice) {
     } catch (err) {
       feedback.textContent = err.message || "Payment could not be started.";
       submit.disabled = false;
-      submit.textContent = "Try MTN MoMo Again";
+      submit.textContent = "Try Mobile Money Again";
     }
   });
 }

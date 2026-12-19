@@ -646,7 +646,26 @@ h2{font-size:15px;margin:0 0 9px;line-height:1.35}
 footer{text-align:center;color:#b8ae9b;font-size:11px;margin-top:24px}
 @media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.wrap{padding-top:34px}.info{padding:16px}h2{font-size:17px}}
 
-.bigmk-live-video{display:block;width:100%;max-height:520px;aspect-ratio:16/9;object-fit:contain;background:#080808;border-radius:14px;margin-bottom:12px}</style>
+.bigmk-live-video{display:block;width:100%;max-height:520px;aspect-ratio:16/9;object-fit:contain;background:#080808;border-radius:14px;margin-bottom:12px}
+/* Data2Coin seasonal appearance and sponsored media */
+#data2coinAdBanner{display:none;position:relative;overflow:hidden;margin:15px 0 18px;border:1px solid rgba(255,196,0,.55);border-radius:18px;background:linear-gradient(120deg,#211707,#080808);box-shadow:0 14px 32px rgba(0,0,0,.3)}
+#data2coinAdBanner.visible{display:block}
+.d2c-ad-media{display:block;width:100%;max-height:245px;aspect-ratio:16/7;object-fit:cover;background:#080808}
+.d2c-ad-copy{padding:14px 16px}.d2c-ad-kicker{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#ffd34e;font-weight:900}
+.d2c-ad-copy h3{font-size:19px;color:#fff;margin:5px 0}.d2c-ad-copy p{font-size:13px;color:#d2c3a2;margin:0 0 10px}
+.d2c-ad-link{display:inline-block;padding:10px 15px;border-radius:10px;background:#ffc400;color:#171108;text-decoration:none;font-weight:900;font-size:13px}
+body.theme-christmas{background:radial-gradient(ellipse at 50% 0%,rgba(190,35,35,.2),transparent 38%),linear-gradient(155deg,#080b08,#102014 55%,#080808)}
+body.theme-christmas .home-hero{border-color:#b83b35;background:radial-gradient(circle at 90% 10%,rgba(255,255,255,.12),transparent 30%),linear-gradient(145deg,#3b1113,#0b0b09 72%)}
+body.theme-new_year{background:radial-gradient(ellipse at 80% 5%,rgba(255,210,70,.2),transparent 35%),linear-gradient(155deg,#050505,#15100a 60%,#050505)}
+body.theme-valentines .home-hero{border-color:#b94b69;background:linear-gradient(145deg,#32101e,#0b0b09 72%)}
+body.theme-easter .home-hero{border-color:#8f7cc4;background:linear-gradient(145deg,#241b37,#0b0b09 72%)}
+body.theme-rainy{background:radial-gradient(ellipse at 80% 0%,rgba(60,120,180,.18),transparent 36%),linear-gradient(155deg,#05090d,#101a22 60%,#050505)}
+body.theme-dry{background:radial-gradient(ellipse at 80% 0%,rgba(220,154,48,.16),transparent 36%),linear-gradient(155deg,#090704,#1a1208 60%,#050505)}
+body.theme-summer .home-hero{background:radial-gradient(circle at 90% 12%,rgba(70,190,130,.2),transparent 32%),linear-gradient(145deg,#123025,#0b0b09 72%)}
+body.theme-winter .home-hero{background:radial-gradient(circle at 90% 12%,rgba(140,190,230,.2),transparent 32%),linear-gradient(145deg,#17283b,#0b0b09 72%)}
+@media(prefers-reduced-motion:reduce){#data2coinAdBanner video{display:none}}
+
+</style></style>
 
 </head>
 
@@ -674,7 +693,8 @@ footer{text-align:center;color:#b8ae9b;font-size:11px;margin-top:24px}
           <button class="secondary" type="button" onclick="showPage('airtime')">📱 Buy Airtime</button>
         </div>
       </div>
-      <div class="trust-grid" aria-label="Service information">
+      <section id="data2coinAdBanner" aria-label="Sponsored advertisement"></section>
+      <div class="trust-grid" aria-label="Service information">      <div class="trust-grid" aria-label="Service information">
         <div class="trust-item"><strong>MTN Ghana</strong><span>Local mobile services</span></div>
         <div class="trust-item"><strong>MoMo</strong><span>Pay on your phone</span></div>
         <div class="trust-item"><strong>No account</strong><span>Simple checkout</span></div>
@@ -1103,26 +1123,65 @@ document.addEventListener("DOMContentLoaded", () => {
 <script>
 (async()=>{
  const sb=window.supabase.createClient("https://lulbwtfxavlddcemyfyx.supabase.co","sb_publishable_-jijVrjmTRU_HJDX33euyw_y89CrW7j");
- const root=document.getElementById("bigmkHomeGallery");if(!root)return;
+ function easterDate(year){const a=year%19,b=Math.floor(year/100),c=year%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),month=Math.floor((h+l-7*m+114)/31),day=((h+l-7*m+114)%31)+1;return new Date(year,month-1,day)}
+ function automaticTheme(now=new Date()){
+  const month=now.getMonth()+1,day=now.getDate(),year=now.getFullYear();
+  if(month===12)return "christmas";if(month===1&&day<=7)return "new_year";if(month===2&&day<=15)return "valentines";
+  if(Math.abs(new Date(year,month-1,day)-easterDate(year))/86400000<=7)return "easter";
+  // Ghana has rainy and dry seasons rather than four temperate seasons.
+  if([4,5,6,7,9,10].includes(month))return "rainy";if([8,11,12,1,2,3].includes(month))return "dry";return "standard";
+ }
+ async function applyTheme(){
+  let mode="auto";try{const {data}=await sb.from("data2coin_site_settings").select("theme_mode").eq("id",1).maybeSingle();if(data?.theme_mode)mode=data.theme_mode}catch(e){console.warn("Theme setting unavailable; using automatic seasonal theme.",e)}
+  const theme=mode==="auto"?automaticTheme():mode;
+  document.body.classList.remove("theme-christmas","theme-new_year","theme-valentines","theme-easter","theme-rainy","theme-dry","theme-summer","theme-winter");
+  if(theme!=="standard")document.body.classList.add("theme-"+theme);
+  document.body.dataset.seasonalTheme=theme;
+ }
+ await applyTheme();
+ async function loadAds(){
+  const root=document.getElementById("data2coinAdBanner");if(!root)return;
+  try{
+   const now=new Date().toISOString();
+   const {data,error}=await sb.from("data2coin_advertisements").select("id,title,advertiser_name,description,media_path,media_type,target_url,placement,created_at").eq("status","active").eq("placement","home_banner").or("starts_at.is.null,starts_at.lte."+now).or("ends_at.is.null,ends_at.gt."+now).order("created_at",{ascending:false}).limit(5);
+   if(error)throw error;if(!data?.length){root.classList.remove("visible");return}
+   let current=0;
+   const render=()=>{
+    const ad=data[current];root.replaceChildren();
+    if(ad.media_path){
+     const url=sb.storage.from("bigmk-furniture").getPublicUrl(ad.media_path).data.publicUrl;
+     if(ad.media_type==="video"){
+      const video=document.createElement("video");video.className="d2c-ad-media";video.src=url;video.muted=true;video.loop=true;video.playsInline=true;video.autoplay=!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&!navigator.connection?.saveData;video.preload="none";video.setAttribute("aria-label",ad.title+" sponsored video");root.appendChild(video);if(video.autoplay)video.play().catch(()=>{});
+     }else{const img=document.createElement("img");img.className="d2c-ad-media";img.src=url;img.alt=ad.title;img.loading="lazy";root.appendChild(img)}
+    }
+    const copy=document.createElement("div");copy.className="d2c-ad-copy";
+    const kicker=document.createElement("div");kicker.className="d2c-ad-kicker";kicker.textContent=ad.advertiser_name&&ad.advertiser_name!=="Data2Coin"?"Sponsored · "+ad.advertiser_name:"Data2Coin promotion";copy.appendChild(kicker);
+    const title=document.createElement("h3");title.textContent=ad.title;copy.appendChild(title);
+    if(ad.description){const desc=document.createElement("p");desc.textContent=ad.description;copy.appendChild(desc)}
+    if(ad.target_url&&/^https:\/\//i.test(ad.target_url)){const link=document.createElement("a");link.className="d2c-ad-link";link.href=ad.target_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Learn more";copy.appendChild(link)}
+    root.appendChild(copy);root.classList.add("visible");
+   };
+   render();if(data.length>1)setInterval(()=>{current=(current+1)%data.length;render()},12000);
+  }catch(error){root.classList.remove("visible");console.warn("Sponsored ads are temporarily unavailable.",error)}
+ }
+ await loadAds();
+ const gallery=document.getElementById("bigmkHomeGallery");if(!gallery)return;
  try{
   const {data,error}=await sb.from("bigmk_furniture_catalogue").select("id,title,image_path,video_path,category,description,price_label,contact_url,is_featured").eq("is_active",true).order("is_featured",{ascending:false}).order("sort_order").order("created_at",{ascending:false});
-  if(error)throw error;
-  root.replaceChildren();
-  if(!data||!data.length){const p=document.createElement("p");p.textContent="New marketplace posts will appear here soon.";root.appendChild(p);return}
+  if(error)throw error;gallery.replaceChildren();
+  if(!data||!data.length){const p=document.createElement("p");p.textContent="New marketplace posts will appear here soon.";gallery.appendChild(p);return}
   data.forEach(item=>{
    const card=document.createElement("article");card.className="bigmk-product";
    if(item.video_path){const video=document.createElement("video");video.className="bigmk-live-video";video.controls=true;video.playsInline=true;video.preload="metadata";video.src=sb.storage.from("bigmk-furniture").getPublicUrl(item.video_path).data.publicUrl;video.setAttribute("aria-label",(item.title||"Marketplace")+" advertisement video");card.appendChild(video)}else if(item.image_path){const img=document.createElement("img");img.className="bigmk-live-photo";img.loading="lazy";img.src=sb.storage.from("bigmk-furniture").getPublicUrl(item.image_path).data.publicUrl;img.alt=item.title||"Marketplace item";card.appendChild(img)}
-   const info=document.createElement("div");info.className="bigmk-product-info";
-   const category=document.createElement("div");category.className="bigmk-label";category.textContent=item.category||"Marketplace";info.appendChild(category);
+   const info=document.createElement("div");info.className="bigmk-product-info";const category=document.createElement("div");category.className="bigmk-label";category.textContent=item.category||"Marketplace";info.appendChild(category);
    const title=document.createElement("h2");title.textContent=item.title||"Marketplace post";info.appendChild(title);
    if(item.description){const desc=document.createElement("p");desc.textContent=item.description;info.appendChild(desc)}
    const price=document.createElement("p");price.textContent=item.price_label||"Contact for price";info.appendChild(price);
-   const link=document.createElement("a");link.className="bigmk-ask";link.target="_blank";link.rel="noopener noreferrer";link.textContent="Enquire now";
-   const supplied=String(item.contact_url||"").trim();
+   const link=document.createElement("a");link.className="bigmk-ask";link.target="_blank";link.rel="noopener noreferrer";link.textContent="Enquire now";const supplied=String(item.contact_url||"").trim();
    link.href=/^https:\/\//i.test(supplied)?supplied:"https://wa.me/233553897766?text="+encodeURIComponent("Hello, I am interested in "+(item.title||"your marketplace post")+". Please share more details.");
-   info.appendChild(link);card.appendChild(info);root.appendChild(card);
+   info.appendChild(link);card.appendChild(info);gallery.appendChild(card);
   });
- }catch(e){root.textContent="Marketplace is temporarily unavailable. Please try again later.";console.error(e)}
+ }catch(e){gallery.textContent="Marketplace is temporarily unavailable. Please try again later.";console.error(e)}
 })();
 </script>
 </body>

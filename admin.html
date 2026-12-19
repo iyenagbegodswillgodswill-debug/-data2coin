@@ -27,7 +27,12 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 .marketplace-admin-photo,.marketplace-admin-video{width:100%;max-width:280px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid #5c512d}
 .marketplace-admin-actions{display:flex;flex-wrap:wrap;gap:5px}
 @media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}.filters{grid-template-columns:2fr 1fr 1fr}}
-</style>
+
+#adForm label{display:block;color:#e8d99a;font-size:13px;margin-top:8px}
+#adForm input[type=file]{padding:9px}.ad-preview{width:100%;max-width:300px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin:8px 0;border:1px solid #5c512d}
+.ad-actions{display:flex;gap:6px;flex-wrap:wrap}
+
+</style></style>
 </head>
 <body>
 <header><h1>Data2Coin 🇬🇭</h1><p>Customer Orders & Operations</p></header>
@@ -92,6 +97,36 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 <div class="toolbar"><h3>Manage public posts</h3><button class="gray" type="button" onclick="loadMarketplace()">Refresh posts</button></div>
 <div id="marketplaceList"><p class="small">Loading marketplace posts...</p></div>
 </div>
+
+<div class="card" id="advertisingManager">
+<h2>Advertising & Seasonal Appearance</h2>
+<p class="small">Manage Data2Coin promotions and paid company adverts. Confirm advertiser payment outside the website before changing an advert to Active. Only Active adverts within their schedule appear publicly.</p>
+<form id="adForm">
+<input type="hidden" id="adEditId">
+<label for="adTitle">Advert title</label><input id="adTitle" maxlength="120" required placeholder="e.g. December data bundle offer">
+<label for="adAdvertiser">Advertiser / company</label><input id="adAdvertiser" maxlength="120" value="Data2Coin" required>
+<label for="adDescription">Short message</label><input id="adDescription" maxlength="500" placeholder="A short description customers will see">
+<label for="adTarget">Destination link (optional, HTTPS only)</label><input id="adTarget" type="url" placeholder="https://example.com">
+<label for="adPlacement">Display location</label><select id="adPlacement"><option value="home_banner">Homepage sponsored banner</option><option value="home_inline">Homepage inline (reserved)</option></select>
+<label for="adMedia">Photo or video (JPG/PNG/WebP max 5 MB; MP4/WebM max 15 MB)</label><input id="adMedia" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm">
+<label for="adStart">Start date and time (optional)</label><input id="adStart" type="datetime-local">
+<label for="adEnd">End date and time (optional)</label><input id="adEnd" type="datetime-local">
+<label for="adStatus">Campaign status</label><select id="adStatus"><option value="draft">Draft</option><option value="approved">Approved — not yet live</option><option value="active">Active — display publicly</option><option value="paused">Paused</option><option value="ended">Ended</option></select>
+<div><button class="primary" id="adSave" type="submit">Save advert</button><button class="gray" type="button" onclick="resetAdForm()">Clear form</button></div>
+<div id="adMessage" class="message hidden" role="status"></div>
+</form><hr style="border-color:#414b38;margin:18px 0">
+<div class="toolbar"><h3>Campaigns</h3><button class="gray" type="button" onclick="loadAdsAdmin()">Refresh adverts</button></div><div id="adList"><p class="small">Loading campaigns...</p></div>
+</div>
+<div class="card" id="seasonalManager">
+<h2>Automatic Seasonal Theme</h2>
+<p class="small">Automatic mode changes the look for Christmas, New Year, Valentine's Day, Easter and Ghana's rainy/dry seasons. Ghana does not have the same four-season calendar as Europe or North America; summer and winter are available as manual themes.</p>
+<label for="themeMode">Website appearance</label>
+<select id="themeMode"><option value="auto">Automatic — follow calendar and Ghana seasons</option><option value="standard">Standard Data2Coin</option><option value="christmas">Christmas</option><option value="new_year">New Year</option><option value="valentines">Valentine's Day</option><option value="easter">Easter</option><option value="rainy">Rainy season</option><option value="dry">Dry season</option><option value="summer">Summer</option><option value="winter">Winter</option></select>
+<button class="primary" type="button" onclick="saveThemeMode()">Save appearance</button><div id="themeMessage" class="message hidden" role="status"></div>
+</div>
+
+<div class="card">
+<div class="toolbar"><h2>Direct Purchase Orders</h2>
 <div class="card">
 <div class="toolbar"><h2>Direct Purchase Orders</h2><span class="small" id="lastUpdated">Not loaded yet</span></div>
 <div class="filters">
@@ -139,7 +174,7 @@ async function login(){
  await openDashboard();
  }catch(e){showMessage("loginMessage",e.message||"Login failed.")}finally{b.disabled=false;b.textContent="Login to Dashboard"}
 }
-async function openDashboard(){document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");await refreshDashboard();await refreshKingflexyWallet();await loadMarketplace()}
+async function openDashboard(){document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");await refreshDashboard();await refreshKingflexyWallet();await loadMarketplace();await loadAdsAdmin();await loadThemeMode()}
 
 function resetMarketplaceForm(){
  document.getElementById("marketplaceForm").reset();
@@ -246,7 +281,55 @@ document.getElementById("marketplaceForm")?.addEventListener("submit",async even
  finally{save.disabled=false}
 });
 
-function extractKingflexyBalance(value, depth=0){
+
+function adMessage(message){const el=document.getElementById("adMessage");el.textContent=message;el.classList.remove("hidden")}
+function resetAdForm(){document.getElementById("adForm").reset();document.getElementById("adEditId").value="";document.getElementById("adAdvertiser").value="Data2Coin";document.getElementById("adStatus").value="draft";document.getElementById("adSave").textContent="Save advert";document.getElementById("adMessage").classList.add("hidden")}
+async function loadAdsAdmin(){
+ const root=document.getElementById("adList");if(!root)return;root.replaceChildren();add(root,"p","Loading campaigns...","small");
+ const {data,error}=await db.from("data2coin_advertisements").select("*").order("created_at",{ascending:false});root.replaceChildren();
+ if(error){add(root,"p","Could not load campaigns: "+error.message,"small");return}if(!data?.length){add(root,"p","No advertising campaigns yet.","small");return}
+ data.forEach(ad=>{
+  const card=document.createElement("article");card.className="item";add(card,"h3",ad.title);add(card,"span",(ad.advertiser_name||"Data2Coin")+" · "+ad.status,badgeClass(ad.status==="active"?"delivered":ad.status==="paused"||ad.status==="draft"?"pending":"failed"));
+  if(ad.media_path){const url=db.storage.from("bigmk-furniture").getPublicUrl(ad.media_path).data.publicUrl;if(ad.media_type==="video"){const v=document.createElement("video");v.className="ad-preview";v.controls=true;v.muted=true;v.playsInline=true;v.preload="metadata";v.src=url;card.appendChild(v)}else{const img=document.createElement("img");img.className="ad-preview";img.src=url;img.alt=ad.title;img.loading="lazy";card.appendChild(img)}}
+  if(ad.description)add(card,"p",ad.description);add(card,"p","Placement: "+ad.placement+" · Schedule: "+(ad.starts_at?new Date(ad.starts_at).toLocaleString():"Now")+" to "+(ad.ends_at?new Date(ad.ends_at).toLocaleString():"No end date"));
+  const actions=document.createElement("div");actions.className="ad-actions";const edit=document.createElement("button");edit.className="primary";edit.textContent="Edit";edit.onclick=()=>editAd(ad);actions.appendChild(edit);
+  const toggle=document.createElement("button");toggle.className="gray";toggle.textContent=ad.status==="active"?"Pause":"Activate";toggle.onclick=()=>setAdStatus(ad.id,ad.status==="active"?"paused":"active");actions.appendChild(toggle);
+  const del=document.createElement("button");del.className="red";del.textContent="Delete";del.onclick=()=>deleteAd(ad);actions.appendChild(del);card.appendChild(actions);root.appendChild(card);
+ });
+}
+function editAd(ad){
+ document.getElementById("adEditId").value=ad.id;document.getElementById("adTitle").value=ad.title||"";document.getElementById("adAdvertiser").value=ad.advertiser_name||"Data2Coin";
+ document.getElementById("adDescription").value=ad.description||"";document.getElementById("adTarget").value=ad.target_url||"";document.getElementById("adPlacement").value=ad.placement||"home_banner";document.getElementById("adStatus").value=ad.status||"draft";
+ document.getElementById("adStart").value=ad.starts_at?new Date(ad.starts_at).toISOString().slice(0,16):"";document.getElementById("adEnd").value=ad.ends_at?new Date(ad.ends_at).toISOString().slice(0,16):"";
+ document.getElementById("adMedia").value="";document.getElementById("adSave").textContent="Save changes";document.getElementById("adForm").scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function setAdStatus(id,status){const {error}=await db.from("data2coin_advertisements").update({status,updated_at:new Date().toISOString()}).eq("id",id);if(error){adMessage("Could not update advert: "+error.message);return}await loadAdsAdmin()}
+async function deleteAd(ad){if(!confirm("Delete this advert? This cannot be undone."))return;const {error}=await db.from("data2coin_advertisements").delete().eq("id",ad.id);if(error){adMessage("Could not delete advert: "+error.message);return}if(ad.media_path)await db.storage.from("bigmk-furniture").remove([ad.media_path]);resetAdForm();await loadAdsAdmin()}
+document.getElementById("adForm")?.addEventListener("submit",async event=>{
+ event.preventDefault();const save=document.getElementById("adSave");save.disabled=true;
+ try{
+  const id=document.getElementById("adEditId").value||null;let old=null;
+  if(id){const result=await db.from("data2coin_advertisements").select("media_path").eq("id",id).maybeSingle();if(result.error)throw result.error;old=result.data}
+  const file=document.getElementById("adMedia").files[0];let mediaPath=old?.media_path||null,mediaType="image";
+  if(file){
+   const isVideo=["video/mp4","video/webm"].includes(file.type);
+   if(isVideo&&file.size>15*1024*1024)throw new Error("Video must be 15 MB or smaller to protect customers' mobile data.");
+   if(!isVideo&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024))throw new Error("Use a JPG, PNG or WebP image up to 5 MB, or MP4/WebM video up to 15 MB.");
+   const ext=file.type==="video/webm"?"webm":file.type==="video/mp4"?"mp4":file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+   mediaPath="ads/"+crypto.randomUUID()+"."+ext;mediaType=isVideo?"video":"image";const upload=await db.storage.from("bigmk-furniture").upload(mediaPath,file,{contentType:file.type,upsert:false});if(upload.error)throw upload.error;
+  }else if(old?.media_path){mediaType=/\.(mp4|webm)$/i.test(old.media_path)?"video":"image"}
+  const target=document.getElementById("adTarget").value.trim();if(target&&!/^https:\/\//i.test(target))throw new Error("Use a secure HTTPS destination link.");
+  const start=document.getElementById("adStart").value,end=document.getElementById("adEnd").value;if(start&&end&&new Date(end)<=new Date(start))throw new Error("End date must be later than the start date.");
+  const payload={title:document.getElementById("adTitle").value.trim(),advertiser_name:document.getElementById("adAdvertiser").value.trim(),description:document.getElementById("adDescription").value.trim(),target_url:target||null,placement:document.getElementById("adPlacement").value,status:document.getElementById("adStatus").value,starts_at:start?new Date(start).toISOString():null,ends_at:end?new Date(end).toISOString():null,media_path:mediaPath,media_type:mediaType,updated_at:new Date().toISOString()};
+  if(!payload.title||!payload.advertiser_name)throw new Error("Enter the advert title and advertiser.");
+  const result=id?await db.from("data2coin_advertisements").update(payload).eq("id",id):await db.from("data2coin_advertisements").insert({...payload,created_by:(await db.auth.getUser()).data.user?.id||null});if(result.error)throw result.error;
+  if(file&&old?.media_path)await db.storage.from("bigmk-furniture").remove([old.media_path]);adMessage(id?"Advert updated.":"Advert saved.");resetAdForm();await loadAdsAdmin();
+ }catch(error){adMessage(error.message||"Could not save advert.")}finally{save.disabled=false}
+});
+async function loadThemeMode(){const {data,error}=await db.from("data2coin_site_settings").select("theme_mode").eq("id",1).maybeSingle();if(error){showMessage("themeMessage","Could not load theme setting: "+error.message);return}document.getElementById("themeMode").value=data?.theme_mode||"auto"}
+async function saveThemeMode(){const mode=document.getElementById("themeMode").value;const user=(await db.auth.getUser()).data.user;const {error}=await db.from("data2coin_site_settings").upsert({id:1,theme_mode:mode,updated_at:new Date().toISOString(),updated_by:user?.id||null},{onConflict:"id"});if(error){showMessage("themeMessage","Could not save theme: "+error.message);return}showMessage("themeMessage","Theme preference saved. The customer homepage applies it on the next visit or reload.")}
+
+function extractKingflexyBalance(value, depth=0){function extractKingflexyBalance(value, depth=0){
  if(depth>5||value===null||value===undefined)return null;
  if(typeof value==="number"&&Number.isFinite(value))return value;
  if(typeof value==="string"){

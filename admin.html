@@ -41,7 +41,7 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 </section>
 <section id="dashboard" class="hidden">
 <div class="card">
-<div class="toolbar"><div><h2>Welcome, Admin</h2><p class="small">Monitor direct customer purchases from Data2Coin.</p></div><div><button class="primary" onclick="refreshDashboard()">Refresh</button><button class="red" onclick="logout()">Logout</button></div></div>
+<div class="toolbar"><div><h2>Welcome, Admin</h2><p class="small">Monitor direct customer purchases from Data2Coin.</p></div><div><button class="primary" onclick="refreshDashboard();refreshKingflexyWallet()">Refresh</button><button class="red" onclick="logout()">Logout</button></div></div>
 <div id="dashboardMessage" class="message hidden"></div>
 </div>
 <div class="card"><h2>Business Overview</h2>
@@ -58,6 +58,17 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 <div class="stat"><span>Estimated Net Profit (Delivered)</span><strong id="netProfit">GH₵ 0.00</strong></div>
 <div class="stat"><span>Paystack Fees (Delivered)</span><strong id="paymentFees">GH₵ 0.00</strong></div>
 </div><p class="small">Sales count only payments verified by Paystack. Profit is estimated only on delivered orders after supplier cost and Paystack fees. Missing historical fee data uses Paystack's published 1.95% local fee as an estimate.</p>
+</div>
+<div class="card" id="kingflexyMonitor">
+<div class="toolbar"><h2>KiNG FLEXY Supplier Wallet</h2><button class="primary" id="refreshKingflexyButton" type="button" onclick="refreshKingflexyWallet()">Check balance</button></div>
+<p class="small">Private supplier account monitor. The balance below is read directly from KiNG FLEXY; it is not a Data2Coin customer balance.</p>
+<div class="stats">
+<div class="stat"><span>KiNG FLEXY wallet balance</span><strong id="kingflexyBalance">Checking…</strong></div>
+<div class="stat"><span>API connection</span><strong id="kingflexyConnection">Checking…</strong></div>
+<div class="stat"><span>Provider response</span><strong id="kingflexyProviderStatus">—</strong></div>
+<div class="stat"><span>Last balance check</span><strong id="kingflexyLastSync" style="font-size:15px">Not checked yet</strong></div>
+</div>
+<p class="small" id="kingflexyWalletMessage" aria-live="polite">Connecting securely to KiNG FLEXY…</p>
 </div>
 <div class="card">
 <h2>Public Marketplace & Promotions</h2>
@@ -235,6 +246,53 @@ document.getElementById("marketplaceForm")?.addEventListener("submit",async even
  finally{save.disabled=false}
 });
 
+function extractKingflexyBalance(value, depth=0){
+ if(depth>5||value===null||value===undefined)return null;
+ if(typeof value==="number"&&Number.isFinite(value))return value;
+ if(typeof value==="string"){
+  const n=Number(value.replace(/[^0-9.-]/g,""));
+  return value.trim()!==""&&Number.isFinite(n)?n:null;
+ }
+ if(Array.isArray(value)){for(const item of value){const found=extractKingflexyBalance(item,depth+1);if(found!==null)return found}return null}
+ if(typeof value==="object"){
+  const keys=["balance","wallet_balance","available_balance","current_balance","main_balance"];
+  for(const key of keys){if(Object.prototype.hasOwnProperty.call(value,key)){const found=extractKingflexyBalance(value[key],depth+1);if(found!==null)return found}}
+  for(const [key,item] of Object.entries(value)){if(key!=="message"&&key!=="status"&&key!=="success"){const found=extractKingflexyBalance(item,depth+1);if(found!==null)return found}}
+ }
+ return null;
+}
+async function refreshKingflexyWallet(){
+ const balanceEl=document.getElementById("kingflexyBalance");
+ const connectionEl=document.getElementById("kingflexyConnection");
+ const statusEl=document.getElementById("kingflexyProviderStatus");
+ const syncEl=document.getElementById("kingflexyLastSync");
+ const messageEl=document.getElementById("kingflexyWalletMessage");
+ const button=document.getElementById("refreshKingflexyButton");
+ if(!balanceEl||document.getElementById("dashboard").classList.contains("hidden"))return;
+ if(button){button.disabled=true;button.textContent="Checking…"}
+ messageEl.textContent="Reading the live supplier wallet securely…";
+ try{
+  const {data,error}=await db.functions.invoke("get-kingflexy-wallet",{body:{}});
+  if(error||!data?.success){
+   connectionEl.textContent=data?.connected===false?"Offline":"Needs attention";
+   statusEl.textContent=data?.provider_status??"—";
+   balanceEl.textContent="Unavailable";
+   messageEl.textContent=data?.error||error?.message||"Could not read the KiNG FLEXY wallet.";
+   return;
+  }
+  const amount=extractKingflexyBalance(data.wallet);
+  connectionEl.textContent="Connected";
+  statusEl.textContent=String(data.provider_status??"OK");
+  balanceEl.textContent=amount===null?"Response received":money(amount);
+  syncEl.textContent=new Date(data.checked_at||Date.now()).toLocaleString();
+  messageEl.textContent=amount===null
+   ?"KiNG FLEXY responded, but its balance field was not recognised. The returned response needs checking before displaying a figure."
+   :"Live balance received from KiNG FLEXY. This is the supplier wallet amount, not calculated from Data2Coin sales.";
+ }catch(error){
+  connectionEl.textContent="Unavailable";balanceEl.textContent="Unavailable";
+  messageEl.textContent=error?.message||"Could not contact KiNG FLEXY.";
+ }finally{if(button){button.disabled=false;button.textContent="Check balance"}}
+}
 async function refreshDashboard(){
  hideMessage("dashboardMessage");if(!await verifyAdmin()){document.getElementById("dashboard").classList.add("hidden");document.getElementById("loginSection").classList.remove("hidden");showMessage("loginMessage","Please sign in again.");return}
  const {data,error}=await db.functions.invoke("admin-orders-dashboard",{body:{}});
@@ -249,6 +307,7 @@ async function refreshDashboard(){
  renderOrders();renderAttention();renderLegacy();
  document.getElementById("lastUpdated").textContent="Updated "+new Date().toLocaleTimeString();
  showMessage("dashboardMessage","Dashboard updated. Payment and delivery statuses are read-only here; the secure backend controls fulfilment.");
+ await refreshKingflexyWallet();
 }
 function renderOrders(){
  const root=document.getElementById("ordersList");root.replaceChildren();
@@ -291,6 +350,7 @@ function renderLegacy(){
 async function logout(){await db.auth.signOut();currentOrders=[];legacyOrders=[];document.getElementById("dashboard").classList.add("hidden");document.getElementById("loginSection").classList.remove("hidden");document.getElementById("password").value=""}
 async function checkSession(){const {data}=await db.auth.getSession();if(data.session&&await verifyAdmin())await openDashboard()}
 checkSession();setInterval(()=>{if(!document.getElementById("dashboard").classList.contains("hidden")){refreshDashboard();loadMarketplace()}},15000);
+setInterval(()=>{if(!document.getElementById("dashboard").classList.contains("hidden"))refreshKingflexyWallet()},60000);
 </script>
 </body>
 </html>

@@ -799,9 +799,9 @@ async function checkPurchaseUntilFinished(orderId, trackingToken, statusBox) {
         statusBox.textContent = "Your payment was received, but delivery needs a support review. Please do not pay again.";
         return;
       }
-      if (order.payment_status === "failed") {
+      if (["failed","rejected"].includes(order.payment_status)) {
         statusBox.className = "checkout-wait";
-        statusBox.textContent = "The payment was not completed. No data order was delivered. You can try again.";
+        statusBox.textContent = order.payment_status === "rejected" ? "Payment rejected. No data was sent. You can try again." : "Payment failed. No data was sent. You can try again.";
         return;
       }
       if (order.payment_status === "paid") {

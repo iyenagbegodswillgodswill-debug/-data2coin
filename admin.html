@@ -119,7 +119,7 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 </div>
 <div class="card" id="seasonalManager">
 <h2>Automatic Seasonal Theme</h2>
-<p class="small">Automatic mode changes the look for Christmas, New Year, Valentine's Day, Easter and Ghana's rainy/dry seasons. Ghana does not have the same four-season calendar as Europe or North America; summer and winter are available as manual themes.</p>
+<p class="small">Automatic mode reads the Ghana calendar date and switches the customer app for Christmas (with falling snow), New Year, Valentine's Day, Easter and Ghana's rainy/dry seasons. It updates by itself; you do not need to select a theme. Manual choices below are optional overrides. Ghana does not have the same four-season calendar as Europe or North America.</p>
 <label for="themeMode">Website appearance</label>
 <select id="themeMode"><option value="auto">Automatic — follow calendar and Ghana seasons</option><option value="standard">Standard Data2Coin</option><option value="christmas">Christmas</option><option value="new_year">New Year</option><option value="valentines">Valentine's Day</option><option value="easter">Easter</option><option value="rainy">Rainy season</option><option value="dry">Dry season</option><option value="summer">Summer</option><option value="winter">Winter</option></select>
 <button class="primary" type="button" onclick="saveThemeMode()">Save appearance</button><div id="themeMessage" class="message hidden" role="status"></div>
@@ -327,7 +327,7 @@ document.getElementById("adForm")?.addEventListener("submit",async event=>{
  }catch(error){adMessage(error.message||"Could not save advert.")}finally{save.disabled=false}
 });
 async function loadThemeMode(){const {data,error}=await db.from("data2coin_site_settings").select("theme_mode").eq("id",1).maybeSingle();if(error){showMessage("themeMessage","Could not load theme setting: "+error.message);return}document.getElementById("themeMode").value=data?.theme_mode||"auto"}
-async function saveThemeMode(){const mode=document.getElementById("themeMode").value;const user=(await db.auth.getUser()).data.user;const {error}=await db.from("data2coin_site_settings").upsert({id:1,theme_mode:mode,updated_at:new Date().toISOString(),updated_by:user?.id||null},{onConflict:"id"});if(error){showMessage("themeMessage","Could not save theme: "+error.message);return}showMessage("themeMessage","Theme preference saved. The customer homepage applies it on the next visit or reload.")}
+async function saveThemeMode(){const mode=document.getElementById("themeMode").value;const user=(await db.auth.getUser()).data.user;const {error}=await db.from("data2coin_site_settings").upsert({id:1,theme_mode:mode,updated_at:new Date().toISOString(),updated_by:user?.id||null},{onConflict:"id"});if(error){showMessage("themeMessage","Could not save theme: "+error.message);return}showMessage("themeMessage",mode==="auto"?"Automatic seasonal mode is on. Data2Coin will follow Ghana's calendar and change themes by itself.":"Manual theme saved. Choose Automatic whenever you want the app to follow the calendar again.")}
 
 function extractKingflexyBalance(value, depth=0){
  if(depth>5||value===null||value===undefined)return null;

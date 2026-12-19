@@ -1089,7 +1089,29 @@ document.addEventListener("DOMContentLoaded", () => {
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-(async()=>{const sb=window.supabase.createClient("https://lulbwtfxavlddcemyfyx.supabase.co","sb_publishable_-jijVrjmTRU_HJDX33euyw_y89CrW7j");const root=document.getElementById("bigmkHomeGallery");if(!root)return;try{const {data,error}=await sb.from("bigmk_furniture_catalogue").select("id,title,image_path").eq("is_active",true).order("sort_order").order("created_at",{ascending:false});if(error)throw error;if(!data?.length){root.innerHTML='<p>New furniture designs will be added here soon. Contact us on WhatsApp for enquiries.</p>';return;}root.innerHTML=data.map(x=>{const src=sb.storage.from("bigmk-furniture").getPublicUrl(x.image_path).data.publicUrl;const title=String(x.title).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));const msg=encodeURIComponent("Hello Micheal, I am interested in "+x.title+". Please share the price and available options.");return '<article class="bigmk-product"><img class="bigmk-live-photo" loading="lazy" src="'+src+'" alt="'+title+'"><div class="bigmk-product-info"><h2>'+title+'</h2><a class="bigmk-ask" target="_blank" rel="noopener" href="https://wa.me/233553897766?text='+msg+'">Ask about this design</a></div></article>'}).join("");}catch(e){root.innerHTML='<p>Furniture gallery is temporarily unavailable. Please contact BIGMK on WhatsApp.</p>';console.error(e)}})();
+(async()=>{
+ const sb=window.supabase.createClient("https://lulbwtfxavlddcemyfyx.supabase.co","sb_publishable_-jijVrjmTRU_HJDX33euyw_y89CrW7j");
+ const root=document.getElementById("bigmkHomeGallery");if(!root)return;
+ try{
+  const {data,error}=await sb.from("bigmk_furniture_catalogue").select("id,title,image_path,category,description,price_label,contact_url,is_featured").eq("is_active",true).order("is_featured",{ascending:false}).order("sort_order").order("created_at",{ascending:false});
+  if(error)throw error;
+  root.replaceChildren();
+  if(!data||!data.length){const p=document.createElement("p");p.textContent="New marketplace posts will appear here soon.";root.appendChild(p);return}
+  data.forEach(item=>{
+   const card=document.createElement("article");card.className="bigmk-product";
+   if(item.image_path){const img=document.createElement("img");img.className="bigmk-live-photo";img.loading="lazy";img.src=sb.storage.from("bigmk-furniture").getPublicUrl(item.image_path).data.publicUrl;img.alt=item.title||"Marketplace item";card.appendChild(img)}
+   const info=document.createElement("div");info.className="bigmk-product-info";
+   const category=document.createElement("div");category.className="bigmk-label";category.textContent=item.category||"Marketplace";info.appendChild(category);
+   const title=document.createElement("h2");title.textContent=item.title||"Marketplace post";info.appendChild(title);
+   if(item.description){const desc=document.createElement("p");desc.textContent=item.description;info.appendChild(desc)}
+   const price=document.createElement("p");price.textContent=item.price_label||"Contact for price";info.appendChild(price);
+   const link=document.createElement("a");link.className="bigmk-ask";link.target="_blank";link.rel="noopener noreferrer";link.textContent="Enquire now";
+   const supplied=String(item.contact_url||"").trim();
+   link.href=/^https:\/\//i.test(supplied)?supplied:"https://wa.me/233553897766?text="+encodeURIComponent("Hello, I am interested in "+(item.title||"your marketplace post")+". Please share more details.");
+   info.appendChild(link);card.appendChild(info);root.appendChild(card);
+  });
+ }catch(e){root.textContent="Marketplace is temporarily unavailable. Please try again later.";console.error(e)}
+})();
 </script>
 </body>
 

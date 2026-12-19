@@ -1,5 +1,8 @@
 User-agent: *
 Allow: /
 Disallow: /admin.html
+Disallow: /owner.html
+Disallow: /reset-password.html
+Disallow: /seller-dashboard.html
 
 Sitemap: https://iyenagbegodswillgodswill-debug.github.io/-data2coin/sitemap.xml

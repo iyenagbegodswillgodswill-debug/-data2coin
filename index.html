@@ -725,6 +725,7 @@ footer{text-align:center;color:#b8ae9b;font-size:11px;margin-top:24px}
         </select>
         <label for="airtimeAmount">Airtime amount (GH₵)</label>
         <input id="airtimeAmount" type="number" min="1" max="500" step="1" placeholder="e.g. 10" required>
+        <p class="small" id="airtimeQuote">Enter an amount to see your total before payment.</p>
         <label for="airtimeRecipient">Number receiving airtime</label>
         <input id="airtimeRecipient" type="tel" inputmode="tel" autocomplete="tel" placeholder="024 123 4567" required>
         <label for="airtimePayer">MTN MoMo number paying</label>
@@ -837,6 +838,17 @@ async function checkAirtimeUntilFinished(orderId, trackingToken, statusBox) {
   }
   statusBox.className="checkout-wait";
   statusBox.textContent="We are still waiting for supplier confirmation. Please do not pay again; check this order again shortly.";
+}
+
+function updateAirtimeQuote() {
+  const amount=Number(document.getElementById("airtimeAmount")?.value||0);
+  const quote=document.getElementById("airtimeQuote");
+  if(!quote)return;
+  if(!Number.isFinite(amount)||amount<1||amount>500||!Number.isInteger(amount)){
+    quote.textContent="Enter an amount from GH₵1 to GH₵500.";return;
+  }
+  const total=Math.ceil((amount*1.10/0.98)*100)/100;
+  quote.textContent="Customer receives GH₵"+amount.toFixed(2)+" airtime · Total to pay: "+money(total);
 }
 
 async function submitAirtimePurchase(event) {
@@ -1061,6 +1073,7 @@ async function loadKingflexyPackages() {
 document.addEventListener("DOMContentLoaded", () => {
   loadKingflexyPackages();
   document.getElementById("airtimeCheckoutForm")?.addEventListener("submit", submitAirtimePurchase);
+  document.getElementById("airtimeAmount")?.addEventListener("input", updateAirtimeQuote);
 });
 </script>
 

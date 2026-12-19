@@ -21,7 +21,11 @@ button:disabled{opacity:.5;cursor:not-allowed}.primary{background:#ffcc00;color:
 .item{border:1px solid #414b38;border-radius:12px;padding:14px;margin:10px 0;background:rgba(15,20,13,.72);overflow-wrap:anywhere}.item p{margin:6px 0;font-size:14px;line-height:1.5;color:#d4dacb}
 .badge{display:inline-block;padding:5px 9px;border-radius:20px;background:#343b2e;color:#fff;font-size:11px;font-weight:bold;text-transform:uppercase}.good{background:#17452c;color:#8ff0b1}.warn{background:#514019;color:#ffe58a}.bad{background:#512626;color:#ffaaaa}
 .toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.toolbar h2{margin:0}.filters{display:grid;grid-template-columns:2fr 1fr;gap:8px}
-footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
+footer{text-align:center;padding:25px;color:#929a89;font-size:12px} 
+#marketplaceForm label{display:block;color:#e8d99a;font-size:13px;margin-top:8px}
+#marketplaceForm input[type=checkbox]{display:inline-block;width:auto;margin-right:7px}
+.marketplace-admin-photo{width:100%;max-width:180px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid #5c512d}
+.marketplace-admin-actions{display:flex;flex-wrap:wrap;gap:5px}
 @media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}.filters{grid-template-columns:2fr 1fr 1fr}}
 </style>
 </head>
@@ -53,6 +57,27 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 <div class="stat"><span>Estimated Net Profit (Delivered)</span><strong id="netProfit">GH₵ 0.00</strong></div>
 <div class="stat"><span>Paystack Fees (Delivered)</span><strong id="paymentFees">GH₵ 0.00</strong></div>
 </div><p class="small">Sales count only payments verified by Paystack. Profit is estimated only on delivered orders after supplier cost and Paystack fees. Missing historical fee data uses Paystack's published 1.95% local fee as an estimate.</p>
+</div>
+<div class="card">
+<h2>Public Marketplace & Promotions</h2>
+<p class="small">Only authorised Data2Coin admins can create, edit, publish, hide or remove posts. Published posts appear in the public Marketplace section.</p>
+<form id="marketplaceForm">
+<input type="hidden" id="marketplaceEditId">
+<label for="marketplaceTitle">Post title</label><input id="marketplaceTitle" maxlength="120" placeholder="e.g. Modern 5-seater sofa" required>
+<label for="marketplaceCategory">Category</label>
+<select id="marketplaceCategory"><option>Furniture</option><option>Electronics</option><option>Phones & Accessories</option><option>Fashion</option><option>Home & Living</option><option>Vehicles</option><option>Food & Groceries</option><option>Services</option><option>Property</option><option>Special Offers</option><option>Other</option></select>
+<label for="marketplaceDescription">Description</label><input id="marketplaceDescription" maxlength="700" placeholder="Describe the item, offer or service">
+<label for="marketplacePrice">Public price or call-to-action</label><input id="marketplacePrice" maxlength="80" placeholder="e.g. GH₵ 1,500 or Contact for price">
+<label for="marketplaceContact">Enquiry link (optional)</label><input id="marketplaceContact" type="url" placeholder="https://wa.me/...">
+<label for="marketplaceImage">Photo (optional, JPG/PNG/WebP, max 5 MB)</label><input id="marketplaceImage" type="file" accept="image/jpeg,image/png,image/webp">
+<label><input id="marketplaceFeatured" type="checkbox" style="width:auto"> Feature this post</label>
+<label><input id="marketplaceActive" type="checkbox" checked style="width:auto"> Publish publicly</label>
+<div><button class="primary" id="marketplaceSave" type="submit">Publish post</button><button class="gray" type="button" onclick="resetMarketplaceForm()">Clear form</button></div>
+<div id="marketplaceMessage" class="message hidden" role="status"></div>
+</form>
+<hr style="border-color:#414b38;margin:18px 0">
+<div class="toolbar"><h3>Manage public posts</h3><button class="gray" type="button" onclick="loadMarketplace()">Refresh posts</button></div>
+<div id="marketplaceList"><p class="small">Loading marketplace posts...</p></div>
 </div>
 <div class="card">
 <div class="toolbar"><h2>Direct Purchase Orders</h2><span class="small" id="lastUpdated">Not loaded yet</span></div>
@@ -101,7 +126,101 @@ async function login(){
  await openDashboard();
  }catch(e){showMessage("loginMessage",e.message||"Login failed.")}finally{b.disabled=false;b.textContent="Login to Dashboard"}
 }
-async function openDashboard(){document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");await refreshDashboard()}
+async function openDashboard(){document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");await refreshDashboard();await loadMarketplace()}
+
+function resetMarketplaceForm(){
+ document.getElementById("marketplaceForm").reset();
+ document.getElementById("marketplaceEditId").value="";
+ document.getElementById("marketplaceActive").checked=true;
+ document.getElementById("marketplaceSave").textContent="Publish post";
+ document.getElementById("marketplaceMessage").classList.add("hidden");
+}
+function marketplaceMessage(message){
+ const el=document.getElementById("marketplaceMessage");el.textContent=message;el.classList.remove("hidden");
+}
+async function loadMarketplace(){
+ const root=document.getElementById("marketplaceList");if(!root)return;
+ root.replaceChildren();add(root,"p","Loading posts...","small");
+ const {data,error}=await db.from("bigmk_furniture_catalogue").select("*").order("is_featured",{ascending:false}).order("sort_order").order("created_at",{ascending:false});
+ root.replaceChildren();
+ if(error){add(root,"p","Could not load posts: "+error.message,"small");return}
+ if(!data||!data.length){add(root,"p","No posts yet. Create your first public advertisement above.","small");return}
+ data.forEach(item=>{
+  const card=document.createElement("article");card.className="item";
+  add(card,"h3",item.title);
+  add(card,"span",(item.category||"Other")+" · "+(item.is_active?"Published":"Hidden"),badgeClass(item.is_active?"delivered":"failed"));
+  if(item.image_path){const img=document.createElement("img");img.className="marketplace-admin-photo";img.alt=item.title;img.loading="lazy";img.src=db.storage.from("bigmk-furniture").getPublicUrl(item.image_path).data.publicUrl;card.appendChild(img)}
+  if(item.description)add(card,"p",item.description);
+  add(card,"p",item.price_label||"Contact for price");
+  const actions=document.createElement("div");actions.className="marketplace-admin-actions";
+  const edit=document.createElement("button");edit.className="primary";edit.textContent="Edit";edit.onclick=()=>editMarketplace(item);actions.appendChild(edit);
+  const toggle=document.createElement("button");toggle.className="gray";toggle.textContent=item.is_active?"Hide post":"Publish";toggle.onclick=()=>setMarketplaceActive(item.id,!item.is_active);actions.appendChild(toggle);
+  const del=document.createElement("button");del.className="red";del.textContent="Delete";del.onclick=()=>deleteMarketplace(item);actions.appendChild(del);
+  card.appendChild(actions);root.appendChild(card);
+ });
+}
+function editMarketplace(item){
+ document.getElementById("marketplaceEditId").value=item.id;
+ document.getElementById("marketplaceTitle").value=item.title||"";
+ document.getElementById("marketplaceCategory").value=item.category||"Other";
+ document.getElementById("marketplaceDescription").value=item.description||"";
+ document.getElementById("marketplacePrice").value=item.price_label||"Contact for price";
+ document.getElementById("marketplaceContact").value=item.contact_url||"";
+ document.getElementById("marketplaceFeatured").checked=!!item.is_featured;
+ document.getElementById("marketplaceActive").checked=!!item.is_active;
+ document.getElementById("marketplaceImage").value="";
+ document.getElementById("marketplaceSave").textContent="Save changes";
+ document.getElementById("marketplaceForm").scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function setMarketplaceActive(id,active){
+ const {error}=await db.from("bigmk_furniture_catalogue").update({is_active:active}).eq("id",id);
+ if(error){marketplaceMessage("Could not update post: "+error.message);return}
+ await loadMarketplace();
+}
+async function deleteMarketplace(item){
+ if(!confirm("Delete this public post? This cannot be undone."))return;
+ const {error}=await db.from("bigmk_furniture_catalogue").delete().eq("id",item.id);
+ if(error){marketplaceMessage("Could not delete post: "+error.message);return}
+ if(item.image_path)await db.storage.from("bigmk-furniture").remove([item.image_path]);
+ resetMarketplaceForm();await loadMarketplace();
+}
+document.getElementById("marketplaceForm")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const save=document.getElementById("marketplaceSave");save.disabled=true;
+ try{
+  const id=document.getElementById("marketplaceEditId").value||null;
+  let old=null;
+  if(id){const result=await db.from("bigmk_furniture_catalogue").select("image_path").eq("id",id).maybeSingle();if(result.error)throw result.error;old=result.data}
+  const file=document.getElementById("marketplaceImage").files[0];
+  let imagePath=old?.image_path||null;
+  if(file){
+   if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Use a JPG, PNG or WebP photo.");
+   if(file.size>5*1024*1024)throw new Error("Photo must be 5 MB or smaller.");
+   const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+   imagePath="marketplace/"+crypto.randomUUID()+"."+ext;
+   const upload=await db.storage.from("bigmk-furniture").upload(imagePath,file,{contentType:file.type,upsert:false});
+   if(upload.error)throw upload.error;
+  }
+  const payload={
+   title:document.getElementById("marketplaceTitle").value.trim(),
+   category:document.getElementById("marketplaceCategory").value,
+   description:document.getElementById("marketplaceDescription").value.trim(),
+   price_label:document.getElementById("marketplacePrice").value.trim()||"Contact for price",
+   contact_url:document.getElementById("marketplaceContact").value.trim()||null,
+   is_featured:document.getElementById("marketplaceFeatured").checked,
+   is_active:document.getElementById("marketplaceActive").checked,
+   image_path:imagePath
+  };
+  if(!payload.title)throw new Error("Enter a post title.");
+  const result=id?await db.from("bigmk_furniture_catalogue").update(payload).eq("id",id):await db.from("bigmk_furniture_catalogue").insert(payload);
+  if(result.error)throw result.error;
+  if(file&&old?.image_path)await db.storage.from("bigmk-furniture").remove([old.image_path]);
+  marketplaceMessage(id?"Post updated successfully.":"Post created successfully.");
+  resetMarketplaceForm();await loadMarketplace();
+ }catch(error){marketplaceMessage(error.message||"Could not save this post.");}
+ finally{save.disabled=false}
+});
+
 async function refreshDashboard(){
  hideMessage("dashboardMessage");if(!await verifyAdmin()){document.getElementById("dashboard").classList.add("hidden");document.getElementById("loginSection").classList.remove("hidden");showMessage("loginMessage","Please sign in again.");return}
  const {data,error}=await db.functions.invoke("admin-orders-dashboard",{body:{}});

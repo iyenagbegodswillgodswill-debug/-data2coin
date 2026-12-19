@@ -851,7 +851,7 @@ async function submitAirtimePurchase(event) {
   if(!Number.isFinite(amount)||amount<1||amount>500||!Number.isInteger(amount)){
     feedback.textContent="Enter an airtime amount from GH₵1 to GH₵500 in whole cedis.";return;
   }
-  if(!/^0\\d{9}$/.test(recipient)||!/^0\\d{9}$/.test(payer)){
+  if(!/^0\d{9}$/.test(recipient)||!/^0\d{9}$/.test(payer)){
     feedback.textContent="Enter valid Ghana phone numbers (for example, 0241234567).";return;
   }
   button.disabled=true;button.textContent="Preparing secure payment...";

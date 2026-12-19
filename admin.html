@@ -50,7 +50,9 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 <div class="stat"><span>Needs Attention</span><strong id="attention">—</strong></div>
 <div class="stat"><span>Recorded Sales</span><strong id="sales">GH₵ 0.00</strong></div>
 <div class="stat"><span>Supplier Cost (Delivered)</span><strong id="supplierCost">GH₵ 0.00</strong></div>
-</div><p class="small">Sales count only payments verified by Paystack. Refund-required orders are included until reconciled; they are separately flagged below.</p>
+<div class="stat"><span>Estimated Net Profit (Delivered)</span><strong id="netProfit">GH₵ 0.00</strong></div>
+<div class="stat"><span>Paystack Fees (Delivered)</span><strong id="paymentFees">GH₵ 0.00</strong></div>
+</div><p class="small">Sales count only payments verified by Paystack. Profit is estimated only on delivered orders after supplier cost and Paystack fees. Missing historical fee data uses Paystack's published 1.95% local fee as an estimate.</p>
 </div>
 <div class="card">
 <div class="toolbar"><h2>Direct Purchase Orders</h2><span class="small" id="lastUpdated">Not loaded yet</span></div>
@@ -108,6 +110,8 @@ async function refreshDashboard(){
  for(const [id,key] of [["totalOrders","total_orders"],["customers","customers"],["verifiedPayments","verified_payments"],["awaitingPayment","awaiting_payment"],["delivered","delivered"],["attention","attention_required"]])document.getElementById(id).textContent=s[key]??0;
  document.getElementById("sales").textContent=money(s.recorded_sales_ghs);
  document.getElementById("supplierCost").textContent=money(s.delivered_supplier_cost_ghs);
+ document.getElementById("netProfit").textContent=money(s.estimated_net_profit_ghs);
+ document.getElementById("paymentFees").textContent=money(s.delivered_payment_fees_ghs);
  currentOrders=Array.isArray(data.orders)?data.orders:[];legacyOrders=Array.isArray(data.legacy_orders)?data.legacy_orders:[];
  renderOrders();renderAttention();renderLegacy();
  document.getElementById("lastUpdated").textContent="Updated "+new Date().toLocaleTimeString();
@@ -128,7 +132,9 @@ function renderOrders(){
   add(card,"span","Payment: "+String(o.payment_status||"unknown").replaceAll("_"," " ),badgeClass(o.payment_status));
   add(card,"span"," Delivery: "+String(o.fulfillment_status||"unknown").replaceAll("_"," "),badgeClass(o.fulfillment_status));
   add(card,"p","Recipient: "+(o.recipient_phone||"—")+" · Payer: "+(o.payer_phone||"—"));
-  add(card,"p","Supplier cost: "+money(o.supplier_cost_ghs)+" · Created: "+(o.created_at?new Date(o.created_at).toLocaleString():"—"));
+  add(card,"p","Private supplier cost: "+money(o.supplier_cost_ghs)+" · Paystack fee: "+(o.payment_fee_ghs===null?"estimated":money(o.payment_fee_ghs)));
+  if(o.estimated_net_profit_ghs!==null)add(card,"p","Estimated net profit: "+money(o.estimated_net_profit_ghs));
+  add(card,"p","Created: "+(o.created_at?new Date(o.created_at).toLocaleString():"—"));
   add(card,"p","Payment reference: "+(o.payment_reference||"—"));
   add(card,"p","Supplier reference: "+(o.supplier_reference||"—"));
   if(o.provider_order_id)add(card,"p","Supplier order ID: "+o.provider_order_id);

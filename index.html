@@ -668,7 +668,7 @@ footer{text-align:center;color:#b8ae9b;font-size:11px;margin-top:24px}
       <div class="home-hero">
         <div class="home-kicker">SIMPLE • SECURE • GHANA</div>
         <h1>Your data and airtime, <span class="gold">made easy.</span></h1>
-        <p>Buy MTN data bundles and airtime for yourself or someone else. Choose what you need and pay with MTN Mobile Money.</p>
+        <p>Buy MTN data bundles and airtime for yourself or someone else. Choose what you need and pay with MTN MoMo, Telecel Cash or AirtelTigo Money.</p>
         <div class="home-actions">
           <button class="primary" type="button" onclick="showPage('data')">📶 Buy Data</button>
           <button class="secondary" type="button" onclick="showPage('airtime')">📱 Buy Airtime</button>
@@ -713,7 +713,7 @@ footer{text-align:center;color:#b8ae9b;font-size:11px;margin-top:24px}
     <section class="page" id="airtime">
       <div class="section-intro">
         <h1>Buy Airtime</h1>
-        <p>Top up MTN, Telecel or AirtelTigo. Pay with MTN Mobile Money.</p>
+        <p>Top up MTN, Telecel or AirtelTigo. Pay with MTN MoMo, Telecel Cash or AirtelTigo Money.</p>
       </div>
       <form id="airtimeCheckoutForm" class="checkout-panel">
         <h2>Choose your airtime</h2>
@@ -728,9 +728,11 @@ footer{text-align:center;color:#b8ae9b;font-size:11px;margin-top:24px}
         <p class="small" id="airtimeQuote">Enter an amount to see your total before payment.</p>
         <label for="airtimeRecipient">Number receiving airtime</label>
         <input id="airtimeRecipient" type="tel" inputmode="tel" autocomplete="tel" placeholder="024 123 4567" required>
-        <label for="airtimePayer">MTN MoMo number paying</label>
+        <label for="airtimePayerProvider">Payment wallet network</label>
+        <select id="airtimePayerProvider" required><option value="mtn">MTN MoMo</option><option value="vod">Telecel Cash</option><option value="atl">AirtelTigo Money</option></select>
+        <label for="airtimePayer">MoMo number paying</label>
         <input id="airtimePayer" type="tel" inputmode="tel" autocomplete="tel" placeholder="024 123 4567" required>
-        <button class="primary" id="airtimePayButton" type="submit">Continue to MTN MoMo</button>
+        <button class="primary" id="airtimePayButton" type="submit">Continue to Mobile Money</button>
         <p class="small">The displayed payment total includes Data2Coin's service margin and payment processing allowance. Airtime is requested from the supplier only after Paystack confirms payment.</p>
         <div id="airtimeFeedback" class="status-message" role="status" aria-live="polite"></div>
       </form>
@@ -860,6 +862,7 @@ async function submitAirtimePurchase(event) {
   const amount=Number(document.getElementById("airtimeAmount").value);
   const recipient=normalizeGhPhone(document.getElementById("airtimeRecipient").value);
   const payer=normalizeGhPhone(document.getElementById("airtimePayer").value);
+  const paymentProvider=document.getElementById("airtimePayerProvider").value;
   if(!Number.isFinite(amount)||amount<1||amount>500||!Number.isInteger(amount)){
     feedback.textContent="Enter an airtime amount from GH₵1 to GH₵500 in whole cedis.";return;
   }
@@ -870,7 +873,7 @@ async function submitAirtimePurchase(event) {
   feedback.textContent="Preparing your airtime payment. No supplier order is sent until payment is verified.";
   try{
     const {data,error}=await supabaseClient.functions.invoke("start-live-airtime-payment",{
-      body:{network,amount_ghs:amount,recipient_phone:recipient,payment_phone:payer}
+      body:{network,amount_ghs:amount,recipient_phone:recipient,payment_phone:payer,payment_provider:paymentProvider}
     });
     if(error){
       let reason=data?.error||error.message||"Could not start payment.";
@@ -879,7 +882,7 @@ async function submitAirtimePurchase(event) {
     }
     if(!data?.success||!data.order_id||!data.tracking_token)throw new Error(data?.error||"Payment could not be started.");
     button.style.display="none";
-    for(const id of ["airtimeNetwork","airtimeAmount","airtimeRecipient","airtimePayer"])document.getElementById(id).disabled=true;
+    for(const id of ["airtimeNetwork","airtimeAmount","airtimeRecipient","airtimePayer","airtimePayerProvider"])document.getElementById(id).disabled=true;
     const waitBox=document.createElement("div");waitBox.className="checkout-wait";
     waitBox.textContent="Payment request sent to "+payer+". "+(data.display_text||"Approve the MTN MoMo prompt on that phone.")+" Do not enter your PIN on this website.";
     feedback.replaceChildren(waitBox);
@@ -914,7 +917,12 @@ function openDataCheckout(pkg, packageName, displayedPrice) {
   recipient.required = true;
 
   const payerLabel = document.createElement("label");
-  payerLabel.textContent = "MTN MoMo number paying";
+  payerLabel.textContent = "MoMo number paying";
+  const payerProviderLabel = document.createElement("label");
+  payerProviderLabel.textContent = "Payment wallet network";
+  const payerProvider = document.createElement("select");
+  payerProvider.innerHTML = '<option value="mtn">MTN MoMo</option><option value="vod">Telecel Cash</option><option value="atl">AirtelTigo Money</option>';
+
   const payer = document.createElement("input");
   payer.type = "tel";
   payer.inputMode = "tel";
@@ -925,7 +933,7 @@ function openDataCheckout(pkg, packageName, displayedPrice) {
   const submit = document.createElement("button");
   submit.type = "submit";
   submit.className = "primary";
-  submit.textContent = "Continue to MTN MoMo";
+  submit.textContent = "Continue to Mobile Money";
 
   const note = document.createElement("p");
   note.className = "small";
@@ -937,7 +945,7 @@ function openDataCheckout(pkg, packageName, displayedPrice) {
   feedback.setAttribute("role","status");
   feedback.setAttribute("aria-live","polite");
 
-  form.append(heading, selected, recipientLabel, recipient, payerLabel, payer, submit, note, feedback);
+  form.append(heading, selected, recipientLabel, recipient, payerProviderLabel, payerProvider, payerLabel, payer, submit, note, feedback);
   host.appendChild(form);
   form.scrollIntoView({behavior:"smooth",block:"center"});
 
@@ -963,7 +971,8 @@ function openDataCheckout(pkg, packageName, displayedPrice) {
         body: {
           volume_gb: Number(pkg.volume_gb),
           recipient_phone: recipientPhone,
-          payment_phone: paymentPhone
+          payment_phone: paymentPhone,
+          payment_provider: payerProvider.value
         }
       });
       if (error) {
@@ -984,6 +993,7 @@ function openDataCheckout(pkg, packageName, displayedPrice) {
       submit.style.display = "none";
       recipient.disabled = true;
       payer.disabled = true;
+      payerProvider.disabled = true;
       const waitBox = document.createElement("div");
       waitBox.className = "checkout-wait";
       waitBox.textContent = "Payment request sent to " + paymentPhone + ". " +

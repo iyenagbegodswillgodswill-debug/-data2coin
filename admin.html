@@ -139,7 +139,7 @@ async function login(){
  await openDashboard();
  }catch(e){showMessage("loginMessage",e.message||"Login failed.")}finally{b.disabled=false;b.textContent="Login to Dashboard"}
 }
-async function openDashboard(){document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");await refreshDashboard();await loadMarketplace()}
+async function openDashboard(){document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");await refreshDashboard();await refreshKingflexyWallet();await loadMarketplace()}
 
 function resetMarketplaceForm(){
  document.getElementById("marketplaceForm").reset();
@@ -307,7 +307,6 @@ async function refreshDashboard(){
  renderOrders();renderAttention();renderLegacy();
  document.getElementById("lastUpdated").textContent="Updated "+new Date().toLocaleTimeString();
  showMessage("dashboardMessage","Dashboard updated. Payment and delivery statuses are read-only here; the secure backend controls fulfilment.");
- await refreshKingflexyWallet();
 }
 function renderOrders(){
  const root=document.getElementById("ordersList");root.replaceChildren();

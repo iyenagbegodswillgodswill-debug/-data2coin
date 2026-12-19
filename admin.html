@@ -329,7 +329,7 @@ document.getElementById("adForm")?.addEventListener("submit",async event=>{
 async function loadThemeMode(){const {data,error}=await db.from("data2coin_site_settings").select("theme_mode").eq("id",1).maybeSingle();if(error){showMessage("themeMessage","Could not load theme setting: "+error.message);return}document.getElementById("themeMode").value=data?.theme_mode||"auto"}
 async function saveThemeMode(){const mode=document.getElementById("themeMode").value;const user=(await db.auth.getUser()).data.user;const {error}=await db.from("data2coin_site_settings").upsert({id:1,theme_mode:mode,updated_at:new Date().toISOString(),updated_by:user?.id||null},{onConflict:"id"});if(error){showMessage("themeMessage","Could not save theme: "+error.message);return}showMessage("themeMessage","Theme preference saved. The customer homepage applies it on the next visit or reload.")}
 
-function extractKingflexyBalance(value, depth=0){function extractKingflexyBalance(value, depth=0){
+function extractKingflexyBalance(value, depth=0){
  if(depth>5||value===null||value===undefined)return null;
  if(typeof value==="number"&&Number.isFinite(value))return value;
  if(typeof value==="string"){

@@ -646,7 +646,7 @@ h2{font-size:15px;margin:0 0 9px;line-height:1.35}
 footer{text-align:center;color:#b8ae9b;font-size:11px;margin-top:24px}
 @media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.wrap{padding-top:34px}.info{padding:16px}h2{font-size:17px}}
 
-</style>
+.bigmk-live-video{display:block;width:100%;max-height:520px;aspect-ratio:16/9;object-fit:contain;background:#080808;border-radius:14px;margin-bottom:12px}</style>
 
 </head>
 
@@ -1105,13 +1105,13 @@ document.addEventListener("DOMContentLoaded", () => {
  const sb=window.supabase.createClient("https://lulbwtfxavlddcemyfyx.supabase.co","sb_publishable_-jijVrjmTRU_HJDX33euyw_y89CrW7j");
  const root=document.getElementById("bigmkHomeGallery");if(!root)return;
  try{
-  const {data,error}=await sb.from("bigmk_furniture_catalogue").select("id,title,image_path,category,description,price_label,contact_url,is_featured").eq("is_active",true).order("is_featured",{ascending:false}).order("sort_order").order("created_at",{ascending:false});
+  const {data,error}=await sb.from("bigmk_furniture_catalogue").select("id,title,image_path,video_path,category,description,price_label,contact_url,is_featured").eq("is_active",true).order("is_featured",{ascending:false}).order("sort_order").order("created_at",{ascending:false});
   if(error)throw error;
   root.replaceChildren();
   if(!data||!data.length){const p=document.createElement("p");p.textContent="New marketplace posts will appear here soon.";root.appendChild(p);return}
   data.forEach(item=>{
    const card=document.createElement("article");card.className="bigmk-product";
-   if(item.image_path){const img=document.createElement("img");img.className="bigmk-live-photo";img.loading="lazy";img.src=sb.storage.from("bigmk-furniture").getPublicUrl(item.image_path).data.publicUrl;img.alt=item.title||"Marketplace item";card.appendChild(img)}
+   if(item.video_path){const video=document.createElement("video");video.className="bigmk-live-video";video.controls=true;video.playsInline=true;video.preload="metadata";video.src=sb.storage.from("bigmk-furniture").getPublicUrl(item.video_path).data.publicUrl;video.setAttribute("aria-label",(item.title||"Marketplace")+" advertisement video");card.appendChild(video)}else if(item.image_path){const img=document.createElement("img");img.className="bigmk-live-photo";img.loading="lazy";img.src=sb.storage.from("bigmk-furniture").getPublicUrl(item.image_path).data.publicUrl;img.alt=item.title||"Marketplace item";card.appendChild(img)}
    const info=document.createElement("div");info.className="bigmk-product-info";
    const category=document.createElement("div");category.className="bigmk-label";category.textContent=item.category||"Marketplace";info.appendChild(category);
    const title=document.createElement("h2");title.textContent=item.title||"Marketplace post";info.appendChild(title);

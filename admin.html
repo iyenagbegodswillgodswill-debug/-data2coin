@@ -1,534 +1,157 @@
-<!DOCTYPE html>
-
+<!doctype html>
 <html lang="en">
-
 <head>
-
-<meta charset="UTF-8">
-
-<meta name="viewport" content="width=device-width, initial-scale=1">
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#11140f">
-
-<title>Data2Coin Ghana | Admin Dashboard</title>
-
+<title>Data2Coin Ghana | Admin</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
-
-*{box-sizing:border-box}
-:root{color-scheme:dark;--gold:#ffcc00;--muted:#b8bcae;--panel:#1c2319}
-body{margin:0;font-family:Arial,sans-serif;background:radial-gradient(ellipse at 10% 0%,rgba(255,204,0,.13),transparent 34%),radial-gradient(ellipse at 100% 40%,rgba(59,212,119,.08),transparent 30%),linear-gradient(145deg,#080b08,#151b12 55%,#090d09);background-attachment:fixed;color:#fff;min-height:100vh}
-header{background:rgba(14,19,13,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:white;padding:25px 16px;text-align:center;border-bottom:1px solid rgba(255,204,0,.35);box-shadow:0 12px 35px rgba(0,0,0,.25)}
-header h1{margin:0;font-size:26px;color:var(--gold)}
-header p{margin:8px 0 0;color:#e9d98b;font-size:14px}
-.container{width:100%;max-width:1000px;padding:16px;margin:auto}
-.card{background:linear-gradient(145deg,rgba(35,43,30,.96),rgba(20,26,18,.96));border:1px solid rgba(255,255,255,.08);border-radius:17px;padding:18px;margin-bottom:16px;box-shadow:0 14px 35px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.035);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-h2{font-size:20px;margin-top:0;color:#ffe27a}
-
-h3{font-size:17px;margin:0 0 12px}
-
-input{width:100%;padding:15px;margin:8px 0;border:1px solid #515b48;border-radius:9px;font-size:16px;background:#10150f;color:#fff}
-
-button{border:none;border-radius:10px;padding:12px 15px;margin:5px 4px 5px 0;font-size:14px;font-weight:bold;cursor:pointer;transition:transform .18s ease,filter .18s ease}
-button:active{transform:scale(.98)}
-
-button:disabled{opacity:.5;cursor:not-allowed}
-
-.primary{background:#ffcc00;color:#171914;box-shadow:0 7px 18px rgba(255,204,0,.15)}
-
-.dark{background:#171914;color:white}
-
-.green{background:#168447;color:white}
-
-.red{background:#c83232;color:white}
-
-.gray{background:#e8e9e4;color:#222}
-
-.hidden{display:none!important}
-
-.message{padding:12px;border-radius:8px;margin-top:10px;background:#393116;border:1px solid #776222;color:#ffe58a;font-size:14px;overflow-wrap:anywhere}
-
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-
-.stat{background:linear-gradient(145deg,#2a3324,#1b2218);border:1px solid rgba(255,204,0,.16);border-radius:12px;padding:14px}
-
-.stat strong{display:block;font-size:23px;margin-top:7px;overflow-wrap:anywhere}
-
-.stat span{font-size:13px;color:#c3c9b9}
-
-.item{border:1px solid #414b38;border-radius:12px;padding:14px;margin:12px 0;background:rgba(15,20,13,.72);overflow-wrap:anywhere}
-
-.item p{margin:7px 0;font-size:14px;line-height:1.5;color:#d4dacb}
-
-.badge{display:inline-block;padding:5px 9px;border-radius:20px;background:#343b2e;color:#fff;font-size:12px;font-weight:bold;text-transform:uppercase}
-
-.pending_payment,.pending{background:#514019;color:#ffe58a}
-.paid,.approved{background:#17452c;color:#8ff0b1}
-.completed{background:#173d5c;color:#a9d7ff}
-.cancelled,.rejected,.suspended{background:#512626;color:#ffaaaa}
-
-.section-title{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-
-.small{color:#b8bcae;font-size:13px}
-.section-title h2{margin-bottom:0}
+*{box-sizing:border-box} :root{color-scheme:dark;--gold:#ffcc00;--muted:#b8bcae}
+body{margin:0;font-family:Arial,sans-serif;background:radial-gradient(ellipse at 10% 0%,rgba(255,204,0,.13),transparent 34%),linear-gradient(145deg,#080b08,#151b12 55%,#090d09);color:#fff;min-height:100vh}
+header{padding:23px 16px;text-align:center;background:#10170f;border-bottom:1px solid rgba(255,204,0,.35)}
+header h1{margin:0;color:var(--gold);font-size:26px}header p{margin:8px 0 0;color:#e9d98b}
+.container{max-width:1100px;padding:16px;margin:auto}.card{background:linear-gradient(145deg,#232b1e,#141a12);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 12px 28px rgba(0,0,0,.2)}
+h2{font-size:19px;margin:0 0 14px;color:#ffe27a}h3{font-size:16px;margin:0 0 9px}
+input,select{width:100%;padding:13px;margin:7px 0;border:1px solid #515b48;border-radius:9px;font-size:15px;background:#10150f;color:#fff}
+button{border:0;border-radius:9px;padding:12px 15px;margin:5px 5px 5px 0;font-size:14px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}.primary{background:#ffcc00;color:#171914}.red{background:#c83232;color:white}.gray{background:#e8e9e4;color:#222}
+.hidden{display:none!important}.small{color:var(--muted);font-size:13px;line-height:1.5}.message{padding:12px;border-radius:8px;margin-top:10px;background:#393116;border:1px solid #776222;color:#ffe58a;font-size:14px;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{background:#20291c;border:1px solid rgba(255,204,0,.17);border-radius:12px;padding:14px;min-width:0}.stat span{font-size:13px;color:#c3c9b9}.stat strong{display:block;font-size:23px;margin-top:7px;color:#fff;overflow-wrap:anywhere}
+.item{border:1px solid #414b38;border-radius:12px;padding:14px;margin:10px 0;background:rgba(15,20,13,.72);overflow-wrap:anywhere}.item p{margin:6px 0;font-size:14px;line-height:1.5;color:#d4dacb}
+.badge{display:inline-block;padding:5px 9px;border-radius:20px;background:#343b2e;color:#fff;font-size:11px;font-weight:bold;text-transform:uppercase}.good{background:#17452c;color:#8ff0b1}.warn{background:#514019;color:#ffe58a}.bad{background:#512626;color:#ffaaaa}
+.toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.toolbar h2{margin:0}.filters{display:grid;grid-template-columns:2fr 1fr;gap:8px}
 footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
-.invite-box{background:#282817;border:1px solid #665719;border-radius:10px;padding:12px;margin-top:12px}
-.invite-box label{font-size:13px;font-weight:bold;color:#ffe27a}
-.invite-status{font-size:13px;color:#8ff0b1;margin-top:8px}
-
-
-
-@media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
-
+@media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}.filters{grid-template-columns:2fr 1fr 1fr}}
 </style>
-
 </head>
-
 <body>
-
-<header>
-
-<h1>Data2Coin 🇬🇭</h1>
-
-<p>Administrator Dashboard</p>
-
-</header>
-
-<div class="container">
-
+<header><h1>Data2Coin 🇬🇭</h1><p>Customer Orders & Operations</p></header>
+<main class="container">
 <section id="loginSection" class="card">
-
-<h2>Admin Login</h2>
-
-<p class="small">Sign in with your authorised administrator account.</p>
-
+<h2>Admin Login</h2><p class="small">Sign in with your authorised Data2Coin administrator account.</p>
 <input type="email" id="email" placeholder="Admin email" autocomplete="username">
-
 <input type="password" id="password" placeholder="Password" autocomplete="current-password">
-
 <button class="primary" id="loginButton" onclick="login()">Login to Dashboard</button>
-
 <div id="loginMessage" class="message hidden"></div>
-
 </section>
-
 <section id="dashboard" class="hidden">
-
 <div class="card">
-
-<div class="section-title">
-
-<div>
-
-<h2>Welcome, Admin 👋</h2>
-
-<p class="small">Manage customer data and airtime purchases.</p>
-
-</div>
-
-<button class="red" onclick="logout()">Logout</button>
-
-</div>
-
-<button class="primary" onclick="refreshDashboard()">Refresh Dashboard</button>
-
+<div class="toolbar"><div><h2>Welcome, Admin</h2><p class="small">Monitor direct customer purchases from Data2Coin.</p></div><div><button class="primary" onclick="refreshDashboard()">Refresh</button><button class="red" onclick="logout()">Logout</button></div></div>
 <div id="dashboardMessage" class="message hidden"></div>
-
 </div>
-
-<div class="card">
-
-<h2>Order Overview</h2>
-
+<div class="card"><h2>Business Overview</h2>
 <div class="stats">
-
-<div class="stat"><span>Total Orders</span><strong id="totalOrders">0</strong></div>
-
-<div class="stat"><span>Awaiting Payment</span><strong id="pendingOrders">0</strong></div>
-
-<div class="stat"><span>Paid Orders</span><strong id="paidOrders">0</strong></div>
-
-<div class="stat"><span>Completed Orders</span><strong id="completedOrders">0</strong></div>
-
+<div class="stat"><span>Total Direct Orders</span><strong id="totalOrders">—</strong></div>
+<div class="stat"><span>Unique Paying Customers</span><strong id="customers">—</strong></div>
+<div class="stat"><span>Verified Payments</span><strong id="verifiedPayments">—</strong></div>
+<div class="stat"><span>Awaiting Payment</span><strong id="awaitingPayment">—</strong></div>
+<div class="stat"><span>Data Delivered</span><strong id="delivered">—</strong></div>
+<div class="stat"><span>Needs Attention</span><strong id="attention">—</strong></div>
+<div class="stat"><span>Recorded Sales</span><strong id="sales">GH₵ 0.00</strong></div>
+<div class="stat"><span>Supplier Cost (Delivered)</span><strong id="supplierCost">GH₵ 0.00</strong></div>
+</div><p class="small">Sales count only payments verified by Paystack. Refund-required orders are included until reconciled; they are separately flagged below.</p>
 </div>
-
-<div class="stat" style="margin-top:12px">
-
-<span>Recorded Platform Earnings — 2%</span>
-
-<strong id="platformEarnings">GH₵ 0.00</strong>
-
-<p class="small">Calculated from paid and completed orders only. This is recorded commission, not proof of money received or withdrawn.</p>
-
-</div>
-
-</div>
-
 <div class="card">
-
-<div class="section-title">
-
-<h2>Previous Purchase Records</h2>
-
-<button class="gray" onclick="loadOrders()">Refresh Orders</button>
-
+<div class="toolbar"><h2>Direct Purchase Orders</h2><span class="small" id="lastUpdated">Not loaded yet</span></div>
+<div class="filters">
+<input id="searchOrders" placeholder="Search phone or payment reference" oninput="renderOrders()">
+<select id="statusFilter" onchange="renderOrders()"><option value="">All payment & delivery statuses</option><option value="pending">Awaiting payment</option><option value="paid">Paid</option><option value="delivered">Delivered</option><option value="pending_provider">Supplier processing</option><option value="manual_review">Manual review</option><option value="refund_required">Refund required</option><option value="failed">Failed payment</option></select>
 </div>
-
-<p class="small">These are preserved records from the previous marketplace system. They are shown for history only while the new direct-purchase dashboard is being built.</p>
-
-<div id="ordersList"><p class="small">Loading orders...</p></div>
-
+<div id="ordersList"><p class="small">Sign in to load customer purchases.</p></div>
 </div>
-
-
-
+<div class="card">
+<h2>Orders Requiring Attention</h2>
+<p class="small">These include supplier processing, unclear supplier outcomes and refund-required orders. Do not retry supplier purchases until the original reference has been checked.</p>
+<div id="attentionList"><p class="small">No data loaded.</p></div>
+</div>
+<div class="card">
+<h2>Old Marketplace Order History — Preserved</h2>
+<p class="small">These are records from the previous customer-to-customer marketplace. They are read-only here. Paid/completed records with awaiting delivery must be reconciled before closing the old system.</p>
+<div id="legacyList"><p class="small">Loading...</p></div>
+</div>
 </section>
-
-</div>
-
-<footer>Data2Coin Ghana · Administrator Dashboard</footer>
-
+</main>
+<footer>Data2Coin Ghana · Private Admin</footer>
 <script>
-
 const SUPABASE_URL="https://lulbwtfxavlddcemyfyx.supabase.co";
-
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_-jijVrjmTRU_HJDX33euyw_y89CrW7j";
-
 const ADMIN_ID="53862359-f3de-43d9-a61a-a54ad875088c";
-
-const db=window.supabase.createClient(
-
-SUPABASE_URL,
-
-SUPABASE_PUBLISHABLE_KEY
-
-);
-
-function showMessage(id,message){
-
-const box=document.getElementById(id);
-
-box.textContent=message;
-
-box.classList.remove("hidden");
-
-}
-
-function hideMessage(id){
-
-document.getElementById(id).classList.add("hidden");
-
-}
-
-function money(value){
-
-return "GH₵ "+Number(value||0).toFixed(2);
-
-}
-
-function addText(parent,tag,value,className){
-
-const element=document.createElement(tag);
-
-element.textContent=value??"";
-
-if(className)element.className=className;
-
-parent.appendChild(element);
-
-return element;
-
-}
-
-function makeButton(label,className,action){
-
-const button=document.createElement("button");
-
-button.textContent=label;
-
-button.className=className;
-
-button.addEventListener("click",action);
-
-return button;
-
-}
-
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let currentOrders=[],legacyOrders=[];
+function showMessage(id,message){const el=document.getElementById(id);el.textContent=message;el.classList.remove("hidden")}
+function hideMessage(id){document.getElementById(id).classList.add("hidden")}
+function money(v){return "GH₵ "+Number(v||0).toFixed(2)}
+function add(parent,tag,value,cls){const el=document.createElement(tag);el.textContent=value??"";if(cls)el.className=cls;parent.appendChild(el);return el}
+function badgeClass(status){if(["paid","delivered"].includes(status))return "badge good";if(["pending","pending_provider","refund_required","manual_review"].includes(status))return "badge warn";return "badge bad"}
 async function verifyAdmin(){
-
-const {data,error}=await db.auth.getUser();
-
-if(error||!data.user)return false;
-
-if(data.user.id!==ADMIN_ID){
-
-await db.auth.signOut();
-
-return false;
-
+ const {data,error}=await db.auth.getUser();if(error||!data.user)return false;
+ if(data.user.id!==ADMIN_ID){await db.auth.signOut();return false}
+ const {data:admin,error:adminError}=await db.from("admin_users").select("user_id").eq("user_id",data.user.id).maybeSingle();
+ if(adminError||!admin){await db.auth.signOut();return false}return true;
 }
-
-const {data:admin,error:adminError}=await db
-
-.from("admin_users")
-
-.select("user_id")
-
-.eq("user_id",data.user.id)
-
-.maybeSingle();
-
-if(adminError||!admin){
-
-await db.auth.signOut();
-
-return false;
-
-}
-
-return true;
-
-}
-
 async function login(){
-
-const email=document.getElementById("email").value.trim();
-
-const password=document.getElementById("password").value;
-
-hideMessage("loginMessage");
-
-if(!email||!password){
-
-showMessage("loginMessage","Enter your email and password.");
-
-return;
-
+ const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;
+ hideMessage("loginMessage");if(!email||!password){showMessage("loginMessage","Enter your email and password.");return}
+ const b=document.getElementById("loginButton");b.disabled=true;b.textContent="Signing in...";
+ try{const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
+ if(!await verifyAdmin()){showMessage("loginMessage","Access denied. This account is not an authorised administrator.");return}
+ await openDashboard();
+ }catch(e){showMessage("loginMessage",e.message||"Login failed.")}finally{b.disabled=false;b.textContent="Login to Dashboard"}
 }
-
-const button=document.getElementById("loginButton");
-
-button.disabled=true;
-
-button.textContent="Signing in...";
-
-try{
-
-const {error}=await db.auth.signInWithPassword({email,password});
-
-if(error)throw error;
-
-const authorised=await verifyAdmin();
-
-if(!authorised){
-
-showMessage("loginMessage","Access denied. This account is not an authorised administrator.");
-
-return;
-
-}
-
-openDashboard();
-
-}catch(error){
-
-showMessage("loginMessage",error.message);
-
-}finally{
-
-button.disabled=false;
-
-button.textContent="Login to Dashboard";
-
-}
-
-}
-
-async function openDashboard(){
-
-document.getElementById("loginSection").classList.add("hidden");
-
-document.getElementById("dashboard").classList.remove("hidden");
-
-await refreshDashboard();
-
-}
-
+async function openDashboard(){document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");await refreshDashboard()}
 async function refreshDashboard(){
-
-hideMessage("dashboardMessage");
-
-const authorised=await verifyAdmin();
-
-if(!authorised){
-
-document.getElementById("dashboard").classList.add("hidden");
-
-document.getElementById("loginSection").classList.remove("hidden");
-
-showMessage("loginMessage","Please sign in again.");
-
-return;
-
+ hideMessage("dashboardMessage");if(!await verifyAdmin()){document.getElementById("dashboard").classList.add("hidden");document.getElementById("loginSection").classList.remove("hidden");showMessage("loginMessage","Please sign in again.");return}
+ const {data,error}=await db.functions.invoke("admin-orders-dashboard",{body:{}});
+ if(error||!data?.success){showMessage("dashboardMessage",data?.error||error?.message||"Could not load orders.");return}
+ const s=data.summary||{};
+ for(const [id,key] of [["totalOrders","total_orders"],["customers","customers"],["verifiedPayments","verified_payments"],["awaitingPayment","awaiting_payment"],["delivered","delivered"],["attention","attention_required"]])document.getElementById(id).textContent=s[key]??0;
+ document.getElementById("sales").textContent=money(s.recorded_sales_ghs);
+ document.getElementById("supplierCost").textContent=money(s.delivered_supplier_cost_ghs);
+ currentOrders=Array.isArray(data.orders)?data.orders:[];legacyOrders=Array.isArray(data.legacy_orders)?data.legacy_orders:[];
+ renderOrders();renderAttention();renderLegacy();
+ document.getElementById("lastUpdated").textContent="Updated "+new Date().toLocaleTimeString();
+ showMessage("dashboardMessage","Dashboard updated. Payment and delivery statuses are read-only here; the secure backend controls fulfilment.");
 }
-
-await loadOrders();
-  document.getElementById("dashboardMessage").textContent="Dashboard refreshed just now. Auto-refresh runs every 30 seconds.";
-  document.getElementById("dashboardMessage").classList.remove("hidden");
-
+function renderOrders(){
+ const root=document.getElementById("ordersList");root.replaceChildren();
+ const term=document.getElementById("searchOrders").value.trim().toLowerCase(),filter=document.getElementById("statusFilter").value;
+ const filtered=currentOrders.filter(o=>{
+  const status=o.fulfillment_status==="delivered"?"delivered":o.fulfillment_status==="pending_provider"?"pending_provider":o.fulfillment_status==="manual_review"?"manual_review":o.payment_status;
+  const hay=[o.recipient_phone,o.payer_phone,o.payment_reference,o.supplier_reference,o.id].join(" ").toLowerCase();
+  return (!term||hay.includes(term))&&(!filter||status===filter||o.payment_status===filter||o.fulfillment_status===filter);
+ });
+ if(!filtered.length){add(root,"p","No matching direct-purchase orders.","small");return}
+ filtered.forEach(o=>{
+  const card=document.createElement("article");card.className="item";
+  add(card,"h3",(o.package_size||"Data purchase")+" · "+money(o.retail_price_ghs));
+  add(card,"span","Payment: "+String(o.payment_status||"unknown").replaceAll("_"," " ),badgeClass(o.payment_status));
+  add(card,"span"," Delivery: "+String(o.fulfillment_status||"unknown").replaceAll("_"," "),badgeClass(o.fulfillment_status));
+  add(card,"p","Recipient: "+(o.recipient_phone||"—")+" · Payer: "+(o.payer_phone||"—"));
+  add(card,"p","Supplier cost: "+money(o.supplier_cost_ghs)+" · Created: "+(o.created_at?new Date(o.created_at).toLocaleString():"—"));
+  add(card,"p","Payment reference: "+(o.payment_reference||"—"));
+  add(card,"p","Supplier reference: "+(o.supplier_reference||"—"));
+  if(o.provider_order_id)add(card,"p","Supplier order ID: "+o.provider_order_id);
+  if(o.provider_message)add(card,"p","Latest provider message: "+o.provider_message);
+  if(o.paid_at)add(card,"p","Payment verified: "+new Date(o.paid_at).toLocaleString());
+  if(o.delivered_at)add(card,"p","Delivered: "+new Date(o.delivered_at).toLocaleString());
+  root.appendChild(card);
+ });
 }
-
-async function loadOrders(){
-
-const list=document.getElementById("ordersList");
-
-list.replaceChildren();
-
-addText(list,"p","Loading orders...","small");
-
-const {data,error}=await db
-
-.from("data_orders")
-
-.select(`
-
-id,
-
-listing_id,
-
-buyer_contact,
-
-amount_ghs,
-
-platform_fee,
-
-seller_amount,
-
-status,
-
-created_at
-
-`)
-
-.order("id",{ascending:false});
-
-list.replaceChildren();
-
-if(error){
-
-addText(list,"p","Could not load orders: "+error.message,"small");
-
-return;
-
+function renderAttention(){
+ const root=document.getElementById("attentionList");root.replaceChildren();
+ const rows=currentOrders.filter(o=>["manual_review","pending_provider"].includes(o.fulfillment_status)||o.payment_status==="refund_required");
+ if(!rows.length){add(root,"p","No orders currently require manual attention.","small");return}
+ rows.forEach(o=>{const card=document.createElement("article");card.className="item";add(card,"h3",(o.package_size||"Order")+" · "+money(o.retail_price_ghs));add(card,"span",o.payment_status+" / "+o.fulfillment_status,badgeClass("manual_review"));add(card,"p","Recipient: "+o.recipient_phone+" · Payer: "+o.payer_phone);add(card,"p","Supplier reference: "+o.supplier_reference);add(card,"p",o.provider_message||"Check the supplier dashboard before taking action.");root.appendChild(card)});
 }
-
-const orders=data||[];
-
-const pending=orders.filter(o=>o.status==="pending_payment");
-
-const paid=orders.filter(o=>o.status==="paid");
-
-const completed=orders.filter(o=>o.status==="completed");
-
-const earnings=orders
-
-.filter(o=>["paid","completed"].includes(o.status))
-
-.reduce((sum,o)=>sum+Number(o.platform_fee||0),0);
-
-document.getElementById("totalOrders").textContent=orders.length;
-
-document.getElementById("pendingOrders").textContent=pending.length;
-
-document.getElementById("paidOrders").textContent=paid.length;
-
-document.getElementById("completedOrders").textContent=completed.length;
-
-document.getElementById("platformEarnings").textContent=money(earnings);
-
-if(!orders.length){
-
-addText(list,"p","No buyer orders yet.","small");
-
-return;
-
+function renderLegacy(){
+ const root=document.getElementById("legacyList");root.replaceChildren();
+ if(!legacyOrders.length){add(root,"p","No old marketplace orders found.","small");return}
+ legacyOrders.forEach(o=>{const card=document.createElement("article");card.className="item";add(card,"h3","Old Order #"+o.id+" · "+money(o.amount_ghs));add(card,"span","Payment: "+o.status,badgeClass(o.status));add(card,"p","Buyer: "+o.buyer_contact+" · Delivery: "+(o.delivery_status||"not recorded"));add(card,"p","Created: "+(o.created_at?new Date(o.created_at).toLocaleString():"—"));root.appendChild(card)});
 }
-
-orders.forEach(order=>{
-
-const card=document.createElement("div");
-
-card.className="item";
-
-addText(card,"h3","Order #"+order.id);
-
-addText(card,"span",order.status.replaceAll("_"," "),"badge "+order.status);
-
-addText(card,"p","Legacy reference: "+order.listing_id);
-
-addText(card,"p","Buyer contact: "+order.buyer_contact);
-
-addText(card,"p","Order amount: "+money(order.amount_ghs));
-
-
-
-const date=order.created_at
-
-?new Date(order.created_at).toLocaleString()
-
-:"Not available";
-
-addText(card,"p","Date: "+date);
-
-
-
-list.appendChild(card);
-
-});
-
-}
-
-async function logout(){
-
-await db.auth.signOut();
-
-document.getElementById("dashboard").classList.add("hidden");
-
-document.getElementById("loginSection").classList.remove("hidden");
-
-document.getElementById("password").value="";
-
-}
-
-async function checkSession(){
-
-const {data}=await db.auth.getSession();
-
-if(data.session){
-
-const authorised=await verifyAdmin();
-
-if(authorised){
-
-await openDashboard();
-
-}
-
-}
-
-}
-
-checkSession();
-setInterval(async()=>{
-  const dashboard=document.getElementById("dashboard");
-  if(dashboard&&!dashboard.classList.contains("hidden")){
-    await refreshDashboard();
-  }
-},30000);
-
+async function logout(){await db.auth.signOut();currentOrders=[];legacyOrders=[];document.getElementById("dashboard").classList.add("hidden");document.getElementById("loginSection").classList.remove("hidden");document.getElementById("password").value=""}
+async function checkSession(){const {data}=await db.auth.getSession();if(data.session&&await verifyAdmin())await openDashboard()}
+checkSession();setInterval(()=>{if(!document.getElementById("dashboard").classList.contains("hidden"))refreshDashboard()},30000);
 </script>
-
 </body>
-
 </html>

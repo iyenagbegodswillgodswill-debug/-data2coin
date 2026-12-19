@@ -17,9 +17,11 @@ Implemented 19 December 2026.
 - Confirm third-party advertiser payment separately before activating a paid campaign.
 
 ## Seasonal appearance
-- Automatic mode: Christmas, New Year, Valentine's Day, Easter and Ghana rainy/dry seasons.
-- Manual overrides: Standard, Christmas, New Year, Valentine's Day, Easter, Rainy, Dry, Summer and Winter.
-- Ghana's rainy/dry seasons are used in automatic mode because Ghana does not have four temperate seasons.
+- Automatic mode uses the Africa/Accra calendar date so visitors see the same seasonal theme.
+- Christmas displays a stronger falling-snow effect; New Year, Valentine's Day, Easter and Ghana rainy/dry seasons have their own visual treatment and welcome message.
+- The theme is recalculated whenever the customer app loads. The automatic setting is the default; no admin selection is needed during the year.
+- Manual overrides remain optional for testing or special campaigns. Return to Automatic to restore calendar-driven changes.
+- Ghana's rainy/dry seasons are broad calendar guidance, not a live weather forecast.
 
 ## Security and remaining work
 - Both new public tables have RLS enabled.

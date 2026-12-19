@@ -664,13 +664,26 @@ body.theme-dry{background:radial-gradient(ellipse at 80% 0%,rgba(220,154,48,.16)
 body.theme-summer .home-hero{background:radial-gradient(circle at 90% 12%,rgba(70,190,130,.2),transparent 32%),linear-gradient(145deg,#123025,#0b0b09 72%)}
 body.theme-winter .home-hero{background:radial-gradient(circle at 90% 12%,rgba(140,190,230,.2),transparent 32%),linear-gradient(145deg,#17283b,#0b0b09 72%)}
 @media(prefers-reduced-motion:reduce){#data2coinAdBanner video{display:none}}
-
+/* Lightweight seasonal welcome effects */
+#d2cSeasonEffects{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:999;contain:strict}
+.d2c-season-particle{position:absolute;top:-12vh;left:var(--x);font-size:var(--size);opacity:var(--opacity);animation:d2cSeasonFall var(--duration) linear var(--delay) infinite;will-change:transform}
+@keyframes d2cSeasonFall{0%{transform:translate3d(0,-8vh,0) rotate(0deg)}100%{transform:translate3d(var(--drift),115vh,0) rotate(360deg)}}
+.d2c-season-welcome{margin:0 0 14px;padding:10px 14px;border-radius:12px;text-align:center;font-size:13px;font-weight:800;letter-spacing:.3px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+body.theme-christmas .d2c-season-welcome{background:linear-gradient(100deg,rgba(120,20,28,.8),rgba(20,90,49,.8));border-color:#d7b66c}
+body.theme-valentines .d2c-season-welcome{background:linear-gradient(100deg,rgba(125,24,66,.82),rgba(190,62,111,.62));border-color:#e99ab8}
+body.theme-new_year .d2c-season-welcome{background:linear-gradient(100deg,rgba(115,83,16,.8),rgba(31,28,61,.8));border-color:#e8c96b}
+body.theme-easter .d2c-season-welcome{background:linear-gradient(100deg,rgba(95,62,135,.72),rgba(63,112,100,.72));border-color:#d8c3f0}
+body.theme-rainy .d2c-season-welcome{background:linear-gradient(100deg,rgba(22,64,96,.8),rgba(31,81,99,.75));border-color:#76b6d8}
+body.theme-dry .d2c-season-welcome,body.theme-summer .d2c-season-welcome{background:linear-gradient(100deg,rgba(121,75,13,.8),rgba(48,91,48,.72));border-color:#e5bd69}
+body.theme-winter .d2c-season-welcome{background:linear-gradient(100deg,rgba(36,73,112,.8),rgba(75,111,144,.72));border-color:#b8d8f0}
+@media(prefers-reduced-motion:reduce){#d2cSeasonEffects{display:none}.d2c-season-welcome{animation:none}}
 </style></style>
 
 </head>
 
 
 <body>
+<div id="d2cSeasonEffects" aria-hidden="true"></div>
 <div class="app">
   <header>
     <div class="brand-row">
@@ -1131,12 +1144,46 @@ document.addEventListener("DOMContentLoaded", () => {
   // Ghana has rainy and dry seasons rather than four temperate seasons.
   if([4,5,6,7,9,10].includes(month))return "rainy";if([8,11,12,1,2,3].includes(month))return "dry";return "standard";
  }
+ function renderSeasonalEffects(theme){
+  const root=document.getElementById("d2cSeasonEffects");if(!root)return;
+  root.replaceChildren();
+  const configs={
+   christmas:{glyphs:["❄","❅","✻"],count:38,message:"🎄 Merry Christmas from Data2Coin — enjoy the festive season!"},
+   valentines:{glyphs:["❤","♥","💕"],count:22,message:"💗 Happy Valentine’s season — sharing love and staying connected!"},
+   new_year:{glyphs:["✦","✨","🎉","★"],count:25,message:"✨ Happy New Year — new beginnings, brighter connections!"},
+   easter:{glyphs:["🥚","✿","🌸"],count:18,message:"🌸 Happy Easter — wishing you a joyful season!"},
+   rainy:{glyphs:["💧","⋆","☂"],count:30,message:"🌧️ Rainy season is here — stay connected, come rain or shine."},
+   dry:{glyphs:["☀","✦","·"],count:16,message:"☀️ Dry season in Ghana — stay connected wherever you go."},
+   summer:{glyphs:["☀","🌼","✦"],count:18,message:"🌞 Enjoy the sunshine and keep your connections alive!"},
+   winter:{glyphs:["❄","❅","✧"],count:28,message:"❄️ A cool-season welcome from Data2Coin!"},
+  };
+  const config=configs[theme];
+  const hero=document.querySelector(".home-hero");
+  let welcome=document.getElementById("d2cSeasonWelcome");
+  if(welcome)welcome.remove();
+  if(!config)return;
+  welcome=document.createElement("div");welcome.id="d2cSeasonWelcome";welcome.className="d2c-season-welcome";welcome.textContent=config.message;
+  if(hero)hero.insertBefore(welcome,hero.firstChild);
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches||navigator.connection?.saveData)return;
+  for(let i=0;i<config.count;i++){
+   const particle=document.createElement("span");particle.className="d2c-season-particle";
+   particle.textContent=config.glyphs[i%config.glyphs.length];
+   particle.style.setProperty("--x",(Math.random()*100)+"%");
+   particle.style.setProperty("--size",(10+Math.random()*15)+"px");
+   particle.style.setProperty("--opacity",(0.28+Math.random()*0.55).toFixed(2));
+   particle.style.setProperty("--duration",(9+Math.random()*15)+"s");
+   particle.style.setProperty("--delay",(-Math.random()*22)+"s");
+   particle.style.setProperty("--drift",(-65+Math.random()*130)+"px");
+   root.appendChild(particle);
+  }
+ }
  async function applyTheme(){
   let mode="auto";try{const {data}=await sb.from("data2coin_site_settings").select("theme_mode").eq("id",1).maybeSingle();if(data?.theme_mode)mode=data.theme_mode}catch(e){console.warn("Theme setting unavailable; using automatic seasonal theme.",e)}
   const theme=mode==="auto"?automaticTheme():mode;
   document.body.classList.remove("theme-christmas","theme-new_year","theme-valentines","theme-easter","theme-rainy","theme-dry","theme-summer","theme-winter");
   if(theme!=="standard")document.body.classList.add("theme-"+theme);
   document.body.dataset.seasonalTheme=theme;
+  renderSeasonalEffects(theme);
  }
  await applyTheme();
  async function loadAds(){

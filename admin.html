@@ -83,7 +83,7 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 <div class="toolbar"><h2>Direct Purchase Orders</h2><span class="small" id="lastUpdated">Not loaded yet</span></div>
 <div class="filters">
 <input id="searchOrders" placeholder="Search phone or payment reference" oninput="renderOrders()">
-<select id="statusFilter" onchange="renderOrders()"><option value="">All payment & delivery statuses</option><option value="pending">Awaiting payment</option><option value="paid">Paid</option><option value="delivered">Delivered</option><option value="pending_provider">Supplier processing</option><option value="manual_review">Manual review</option><option value="refund_required">Refund required</option><option value="failed">Failed payment</option></select>
+<select id="statusFilter" onchange="renderOrders()"><option value="">All payment & delivery statuses</option><option value="pending">Awaiting payment</option><option value="paid">Paid</option><option value="delivered">Delivered</option><option value="pending_provider">Supplier processing</option><option value="manual_review">Manual review</option><option value="refund_required">Refund required</option><option value="rejected">Rejected payment</option><option value="failed">Failed payment</option></select>
 </div>
 <div id="ordersList"><p class="small">Sign in to load customer purchases.</p></div>
 </div>
@@ -276,7 +276,7 @@ function renderLegacy(){
 }
 async function logout(){await db.auth.signOut();currentOrders=[];legacyOrders=[];document.getElementById("dashboard").classList.add("hidden");document.getElementById("loginSection").classList.remove("hidden");document.getElementById("password").value=""}
 async function checkSession(){const {data}=await db.auth.getSession();if(data.session&&await verifyAdmin())await openDashboard()}
-checkSession();setInterval(()=>{if(!document.getElementById("dashboard").classList.contains("hidden"))refreshDashboard()},30000);
+checkSession();setInterval(()=>{if(!document.getElementById("dashboard").classList.contains("hidden")){refreshDashboard();loadMarketplace()}},15000);
 </script>
 </body>
 </html>

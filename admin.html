@@ -123,7 +123,7 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 
 <h2>Welcome, Admin 👋</h2>
 
-<p class="small">Manage Data2Coin Ghana.</p>
+<p class="small">Manage customer data and airtime purchases.</p>
 
 </div>
 
@@ -169,55 +169,19 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 
 <div class="section-title">
 
-<h2>Buyer Orders</h2>
+<h2>Previous Purchase Records</h2>
 
 <button class="gray" onclick="loadOrders()">Refresh Orders</button>
 
 </div>
 
-<p class="small">Payment status is confirmed by the Paystack verification webhook. This dashboard does not manually mark pending orders as paid.</p>
+<p class="small">These are preserved records from the previous marketplace system. They are shown for history only while the new direct-purchase dashboard is being built.</p>
 
 <div id="ordersList"><p class="small">Loading orders...</p></div>
 
 </div>
 
-<div class="card">
 
-<div class="section-title">
-
-<h2>Pending Applications</h2>
-
-<button class="gray" onclick="loadApplications()">Refresh</button>
-
-</div>
-
-<div id="pendingList">Loading...</div>
-
-</div>
-
-<div class="card">
-
-<h2>Approved Sellers</h2>
-
-<div id="approvedList">Loading...</div>
-
-</div>
-
-<div class="card">
-
-<h2>Suspended Sellers</h2>
-
-<div id="suspendedList">Loading...</div>
-
-</div>
-
-<div class="card">
-
-<h2>Rejected Applications</h2>
-
-<div id="rejectedList">Loading...</div>
-
-</div>
 
 </section>
 
@@ -409,7 +373,7 @@ return;
 
 }
 
-await Promise.all([loadOrders(),loadApplications()]);
+await loadOrders();
   document.getElementById("dashboardMessage").textContent="Dashboard refreshed just now. Auto-refresh runs every 30 seconds.";
   document.getElementById("dashboardMessage").classList.remove("hidden");
 
@@ -501,15 +465,13 @@ addText(card,"h3","Order #"+order.id);
 
 addText(card,"span",order.status.replaceAll("_"," "),"badge "+order.status);
 
-addText(card,"p","Listing ID: "+order.listing_id);
+addText(card,"p","Legacy reference: "+order.listing_id);
 
 addText(card,"p","Buyer contact: "+order.buyer_contact);
 
 addText(card,"p","Order amount: "+money(order.amount_ghs));
 
-addText(card,"p","Platform fee (2%): "+money(order.platform_fee));
 
-addText(card,"p","Seller amount: "+money(order.seller_amount));
 
 const date=order.created_at
 
@@ -519,477 +481,11 @@ const date=order.created_at
 
 addText(card,"p","Date: "+date);
 
-if(order.status==="pending_payment"){
 
-
-
-card.appendChild(makeButton("Cancel Order","red",()=>updateOrderStatus(order.id,"cancelled")));
-
-}
-
-if(order.status==="paid"){
-
-card.appendChild(makeButton("Mark Completed","primary",()=>updateOrderStatus(order.id,"completed")));
-
-card.appendChild(makeButton("Cancel Order","red",()=>updateOrderStatus(order.id,"cancelled")));
-
-}
 
 list.appendChild(card);
 
 });
-
-}
-
-async function updateOrderStatus(orderId,newStatus){
-
-const messages={
-
-paid:"Have you verified that the buyer's payment was actually received?",
-
-completed:"Confirm that the data has been delivered to the buyer?",
-
-cancelled:"Are you sure you want to cancel this order?"
-
-};
-
-if(!confirm(messages[newStatus]))return;
-
-const {data,error}=await db
-
-.from("data_orders")
-
-.update({status:newStatus})
-
-.eq("id",orderId)
-
-.select("id");
-
-if(error){
-
-alert("Could not update order: "+error.message);
-
-return;
-
-}
-
-if(!data||data.length===0){
-
-alert("No order was updated. Please refresh and try again.");
-
-return;
-
-}
-
-alert("Order #"+orderId+" updated to "+newStatus+".");
-
-await loadOrders();
-
-}
-
-async function loadApplications(){
-
-const sections=["pendingList","approvedList","suspendedList","rejectedList"];
-
-sections.forEach(id=>{
-
-const element=document.getElementById(id);
-
-element.replaceChildren();
-
-addText(element,"p","Loading...","small");
-
-});
-
-const {data,error}=await db
-
-.from("seller_registrations")
-
-.select(`
-
-id,
-
-seller_name,
-
-contact_number,
-
-bundle_size,
-
-selling_price,
-
-status,
-
-email,
-
-auth_user_id
-
-`)
-
-.order("id",{ascending:false});
-
-if(error){
-
-sections.forEach(id=>{
-
-const element=document.getElementById(id);
-
-element.replaceChildren();
-
-addText(element,"p",error.message,"small");
-
-});
-
-return;
-
-}
-
-const sellers=data||[];
-
-const groups={
-
-pending:[],
-
-approved:[],
-
-suspended:[],
-
-rejected:[]
-
-};
-
-sellers.forEach(seller=>{
-
-if(groups[seller.status]){
-
-groups[seller.status].push(seller);
-
-}
-
-});
-
-renderSellers("pendingList",groups.pending,"pending");
-
-renderSellers("approvedList",groups.approved,"approved");
-
-renderSellers("suspendedList",groups.suspended,"suspended");
-
-renderSellers("rejectedList",groups.rejected,"rejected");
-
-}
-
-function renderSellers(elementId,sellers,type){
-
-const container=document.getElementById(elementId);
-
-container.replaceChildren();
-
-if(!sellers.length){
-
-addText(container,"p","No sellers in this section.","small");
-
-return;
-
-}
-
-sellers.forEach(seller=>{
-
-const card=document.createElement("div");
-
-card.className="item";
-
-addText(card,"h3",seller.seller_name||"Unnamed seller");
-
-addText(card,"p","Seller ID: "+seller.id);
-
-addText(card,"p","Contact: "+seller.contact_number);
-
-addText(card,"p","Bundle: "+seller.bundle_size);
-
-addText(card,"p","Price: "+money(seller.selling_price));
-
-addText(card,"span",seller.status,"badge "+seller.status);
-
-if(type==="pending"){
-
-card.appendChild(makeButton("Approve","green",()=>changeStatus(seller.id,"approved")));
-
-card.appendChild(makeButton("Reject","red",()=>changeStatus(seller.id,"rejected")));
-
-}
-
-if(type==="approved"){
-
-if(seller.auth_user_id){
-
-addText(card,"p","Email: "+(seller.email||"Not recorded"));
-
-addText(card,"p","Seller login account already linked.","invite-status");
-
-}else{
-
-const inviteBox=document.createElement("div");
-
-inviteBox.className="invite-box";
-
-const label=document.createElement("label");
-
-label.textContent="Seller email address";
-
-label.htmlFor="seller-email-"+seller.id;
-
-inviteBox.appendChild(label);
-
-const emailInput=document.createElement("input");
-
-emailInput.type="email";
-
-emailInput.id="seller-email-"+seller.id;
-
-emailInput.placeholder="Enter seller email address";
-
-emailInput.value=seller.email||"";
-
-emailInput.autocomplete="email";
-
-inviteBox.appendChild(emailInput);
-
-const inviteButton=makeButton(
-
-"Invite Seller",
-
-"primary",
-
-()=>inviteSeller(seller.id,emailInput,inviteButton)
-
-);
-
-inviteBox.appendChild(inviteButton);
-
-card.appendChild(inviteBox);
-
-}
-
-card.appendChild(makeButton("Suspend Seller","red",()=>suspendSeller(seller.id)));
-
-}
-
-if(type==="suspended"){
-
-card.appendChild(makeButton("Reactivate Seller","green",()=>reactivateSeller(seller.id)));
-
-}
-
-container.appendChild(card);
-
-});
-
-}
-
-// SELLER INVITATION
-
-async function inviteSeller(sellerId,emailInput,button){
-
-const email=emailInput.value.trim().toLowerCase();
-
-if(!email||!emailInput.checkValidity()){
-
-alert("Please enter a valid seller email address.");
-
-emailInput.focus();
-
-return;
-
-}
-
-if(!confirm("Send a seller account invitation to "+email+"?")){
-
-return;
-
-}
-
-button.disabled=true;
-
-button.textContent="Sending invitation...";
-
-try{
-
-const authorised=await verifyAdmin();
-
-if(!authorised){
-
-throw new Error("Admin session expired. Please log in again.");
-
-}
-
-// Call the deployed invite-seller Edge Function.
-
-const {data,error}=await db.functions.invoke("invite-seller",{
-
-body:{
-
-seller_id:sellerId,
-
-email:email
-
-}
-
-});
-
-if(error){
-
-let detail=error.message;
-
-try{
-
-const response=error.context;
-
-if(response&&typeof response.json==="function"){
-
-const body=await response.json();
-
-if(body.error)detail=body.error;
-
-}
-
-}catch(e){}
-
-throw new Error(detail);
-
-}
-
-if(!data||!data.success){
-
-throw new Error(data?.error||"Invitation could not be sent.");
-
-}
-
-alert("Invitation sent successfully to "+email+".");
-
-await loadApplications();
-
-}catch(error){
-
-alert("Invitation failed: "+error.message);
-
-}finally{
-
-button.disabled=false;
-
-button.textContent="Invite Seller";
-
-}
-
-}
-
-async function changeStatus(id,status){
-
-const action=status==="approved"?"approve":"reject";
-
-if(!confirm("Are you sure you want to "+action+" this seller?"))return;
-
-const {error}=await db
-
-.from("seller_registrations")
-
-.update({status})
-
-.eq("id",id);
-
-if(error){
-
-alert("Could not update seller: "+error.message);
-
-return;
-
-}
-
-alert("Seller application "+status+".");
-
-await loadApplications();
-
-}
-
-async function suspendSeller(id){
-
-if(!confirm("Suspend this seller and hide their listing?"))return;
-
-const {error}=await db
-
-.from("seller_registrations")
-
-.update({status:"suspended"})
-
-.eq("id",id);
-
-if(error){
-
-alert("Could not suspend seller: "+error.message);
-
-return;
-
-}
-
-const {error:listingError}=await db
-
-.from("data_listings")
-
-.update({status:"unavailable"})
-
-.eq("seller_registration_id",id);
-
-if(listingError){
-
-alert("Seller suspended, but listing update failed: "+listingError.message);
-
-}else{
-
-alert("Seller suspended successfully.");
-
-}
-
-await loadApplications();
-
-}
-
-async function reactivateSeller(id){
-
-if(!confirm("Reactivate this seller and make their listing available?"))return;
-
-const {error}=await db
-
-.from("seller_registrations")
-
-.update({status:"approved"})
-
-.eq("id",id);
-
-if(error){
-
-alert("Could not reactivate seller: "+error.message);
-
-return;
-
-}
-
-const {error:listingError}=await db
-
-.from("data_listings")
-
-.update({status:"available"})
-
-.eq("seller_registration_id",id);
-
-if(listingError){
-
-alert("Seller reactivated, but listing update failed: "+listingError.message);
-
-}else{
-
-alert("Seller reactivated successfully.");
-
-}
-
-await loadApplications();
 
 }
 

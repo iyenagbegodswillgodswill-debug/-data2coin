@@ -50,6 +50,7 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 <div class="stat"><span>Unique Paying Customers</span><strong id="customers">—</strong></div>
 <div class="stat"><span>Verified Payments</span><strong id="verifiedPayments">—</strong></div>
 <div class="stat"><span>Awaiting Payment</span><strong id="awaitingPayment">—</strong></div>
+<div class="stat"><span>Rejected Payments</span><strong id="rejectedPayments">—</strong></div>
 <div class="stat"><span>Data Delivered</span><strong id="delivered">—</strong></div>
 <div class="stat"><span>Needs Attention</span><strong id="attention">—</strong></div>
 <div class="stat"><span>Recorded Sales</span><strong id="sales">GH₵ 0.00</strong></div>
@@ -226,7 +227,7 @@ async function refreshDashboard(){
  const {data,error}=await db.functions.invoke("admin-orders-dashboard",{body:{}});
  if(error||!data?.success){showMessage("dashboardMessage",data?.error||error?.message||"Could not load orders.");return}
  const s=data.summary||{};
- for(const [id,key] of [["totalOrders","total_orders"],["customers","customers"],["verifiedPayments","verified_payments"],["awaitingPayment","awaiting_payment"],["delivered","delivered"],["attention","attention_required"]])document.getElementById(id).textContent=s[key]??0;
+ for(const [id,key] of [["totalOrders","total_orders"],["customers","customers"],["verifiedPayments","verified_payments"],["awaitingPayment","awaiting_payment"],["rejectedPayments","rejected_payments"],["delivered","delivered"],["attention","attention_required"]])document.getElementById(id).textContent=s[key]??0;
  document.getElementById("sales").textContent=money(s.recorded_sales_ghs);
  document.getElementById("supplierCost").textContent=money(s.delivered_supplier_cost_ghs);
  document.getElementById("netProfit").textContent=money(s.estimated_net_profit_ghs);

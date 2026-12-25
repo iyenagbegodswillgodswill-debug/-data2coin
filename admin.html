@@ -77,6 +77,31 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 </div>
 <p class="small" id="kingflexyWalletMessage" aria-live="polite">Connecting securely to KiNG FLEXY…</p>
 </div>
+<div class="card" id="aiControlCentre">
+<h2>Data2Coin AI Control Centre</h2>
+<p class="small">Routine operations use rule-based monitoring and accounting checks. Money-moving actions always require your approval and are never executed by this control centre.</p>
+<div class="stats">
+ <div class="stat"><span>AI routine controls</span><strong id="aiStatus">Loading…</strong></div>
+ <div class="stat"><span>Sales safety gate</span><strong id="aiSalesStatus">Loading…</strong></div>
+ <div class="stat"><span>Last monitor check</span><strong id="aiLastMonitor" style="font-size:14px">Not run</strong></div>
+ <div class="stat"><span>Pending approvals</span><strong id="aiPendingCount">0</strong></div>
+</div>
+<p class="small" id="aiPauseReason">Loading safety status…</p>
+<div class="toolbar">
+ <div><button class="primary" id="aiToggleButton" type="button" onclick="toggleAiControls()">Enable routine AI</button>
+ <button class="gray" type="button" onclick="runAiMonitor()">Run checks now</button></div>
+ <div><button class="red" type="button" onclick="pauseAiSales()">Pause sales safety gate</button>
+ <button class="gray" type="button" onclick="resumeAiSales()">Clear sales safety pause</button></div>
+</div>
+<div id="aiMessage" class="message hidden" role="status"></div>
+<hr style="border-color:#414b38;margin:18px 0">
+<h3>Money actions awaiting your decision</h3>
+<p class="small">Approving a request records permission only. It does not issue a refund, send a payout or purchase supplier services.</p>
+<div id="aiApprovals"><p class="small">Loading approval requests…</p></div>
+<hr style="border-color:#414b38;margin:18px 0">
+<div class="toolbar"><h3>AI activity & audit log</h3><button class="gray" type="button" onclick="loadAiControl()">Refresh log</button></div>
+<div id="aiEvents"><p class="small">Loading activity…</p></div>
+</div>
 <div class="card">
 <h2>Public Marketplace & Promotions</h2>
 <p class="small">Only authorised Data2Coin admins can create, edit, publish, hide or remove posts. Published posts appear in the public Marketplace section.</p>
@@ -176,7 +201,78 @@ async function login(){
  await openDashboard();
  }catch(e){showMessage("loginMessage",e.message||"Login failed.")}finally{b.disabled=false;b.textContent="Login to Dashboard"}
 }
-async function openDashboard(){document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");await refreshDashboard();await refreshKingflexyWallet();await loadMarketplace();await loadAdsAdmin();await loadThemeMode()}
+async function openDashboard(){document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");await refreshDashboard();await refreshKingflexyWallet();await loadMarketplace();await loadAdsAdmin();await loadThemeMode();await loadAiControl()}
+
+
+let aiControlEnabled=false,aiMonitorBusy=false;
+async function aiCall(action,extra={}) {
+ const {data,error}=await db.functions.invoke("data2coin-ai-control",{body:{action,...extra}});
+ if(error||!data?.success)throw new Error(data?.error||error?.message||"AI control request failed.");
+ return data;
+}
+function aiNotice(message){showMessage("aiMessage",message)}
+function aiDate(value){return value?new Date(value).toLocaleString():"Not run"}
+async function loadAiControl(){
+ const root=document.getElementById("aiEvents");if(!root)return;
+ try{
+  const data=await aiCall("overview"),s=data.settings||{};
+  aiControlEnabled=!!s.enabled;
+  document.getElementById("aiStatus").textContent=aiControlEnabled?"Enabled":"Paused";
+  document.getElementById("aiSalesStatus").textContent=s.sales_paused?"PAUSED":"Not paused";
+  document.getElementById("aiLastMonitor").textContent=aiDate(s.last_monitor_run_at);
+  document.getElementById("aiPauseReason").textContent=s.sales_pause_reason||"No sales pause reason recorded.";
+  document.getElementById("aiToggleButton").textContent=aiControlEnabled?"Pause routine AI":"Enable routine AI";
+  const approvals=Array.isArray(data.approvals)?data.approvals:[];
+  const pending=approvals.filter(x=>x.status==="pending");
+  document.getElementById("aiPendingCount").textContent=String(pending.length);
+  const approvalRoot=document.getElementById("aiApprovals");approvalRoot.replaceChildren();
+  if(!approvals.length)add(approvalRoot,"p","No money-action approval requests.","small");
+  approvals.forEach(item=>{
+   const card=document.createElement("article");card.className="item";
+   add(card,"h3",String(item.action_type||"Money action").replaceAll("_"," ").toUpperCase()+" · "+(item.amount_ghs===null?"Amount not specified":money(item.amount_ghs)));
+   add(card,"span",item.status,badgeClass(item.status==="pending"?"pending":item.status==="approved"?"delivered":"failed"));
+   add(card,"p",item.description);add(card,"p","Reason: "+item.reason);
+   add(card,"p","Requested: "+aiDate(item.created_at));
+   if(item.status==="pending"){
+    const approve=document.createElement("button");approve.className="primary";approve.textContent="Approve request";approve.onclick=()=>decideAiApproval(item.id,"approved");card.appendChild(approve);
+    const reject=document.createElement("button");reject.className="red";reject.textContent="Reject";reject.onclick=()=>decideAiApproval(item.id,"rejected");card.appendChild(reject);
+   }else if(item.decision_note)add(card,"p","Decision note: "+item.decision_note);
+   approvalRoot.appendChild(card);
+  });
+  const events=Array.isArray(data.events)?data.events:[];
+  root.replaceChildren();
+  if(!events.length)add(root,"p","No AI activity recorded yet.","small");
+  events.forEach(item=>{
+   const card=document.createElement("article");card.className="item";
+   add(card,"span",String(item.severity||"info").toUpperCase()+" · "+String(item.result||"recorded").toUpperCase(),badgeClass(item.severity==="critical"?"failed":item.severity==="warning"?"pending":"delivered"));
+   add(card,"h3",item.action);add(card,"p",item.reason);add(card,"p",aiDate(item.created_at)+(item.affected_order_id?" · Order "+item.affected_order_id:"")+(item.service_type?" · "+item.service_type:""));
+   root.appendChild(card);
+  });
+ }catch(error){aiNotice(error.message||"Could not load AI control centre.")}
+}
+async function toggleAiControls(){
+ try{const next=!aiControlEnabled;const r=await aiCall("set_enabled",{enabled:next});aiNotice(r.message);await loadAiControl();if(next)await runAiMonitor()}
+ catch(error){aiNotice(error.message)}
+}
+async function runAiMonitor(){
+ if(aiMonitorBusy)return;aiMonitorBusy=true;
+ try{const r=await aiCall("monitor");aiNotice(r.skipped?r.message:"Checked "+r.checked_orders+" orders. New alerts: "+r.new_events+". Critical issues: "+r.critical_issues+".");await loadAiControl()}
+ catch(error){aiNotice(error.message)}finally{aiMonitorBusy=false}
+}
+async function pauseAiSales(){
+ const reason=prompt("Why are you pausing Data2Coin sales?","Administrator requested a safety pause.");
+ if(reason===null)return;
+ try{const r=await aiCall("pause_sales",{reason});aiNotice(r.message);await loadAiControl()}catch(error){aiNotice(error.message)}
+}
+async function resumeAiSales(){
+ if(!confirm("Clear the AI sales safety pause? Only do this after payment and supplier issues have been checked. The existing provider/payment switches still apply."))return;
+ try{const r=await aiCall("resume_sales");aiNotice(r.message);await loadAiControl()}catch(error){aiNotice(error.message)}
+}
+async function decideAiApproval(id,status){
+ const note=prompt(status==="approved"?"Optional approval note. Approval does not execute the payment action.":"Optional reason for rejecting this request.","");
+ if(note===null)return;
+ try{const r=await aiCall("approval_decision",{id,status,note});aiNotice(r.message);await loadAiControl()}catch(error){aiNotice(error.message)}
+}
 
 function resetMarketplaceForm(){
  document.getElementById("marketplaceForm").reset();
@@ -437,6 +533,7 @@ async function logout(){await db.auth.signOut();currentOrders=[];legacyOrders=[]
 async function checkSession(){const {data}=await db.auth.getSession();if(data.session&&await verifyAdmin())await openDashboard()}
 checkSession();setInterval(()=>{if(!document.getElementById("dashboard").classList.contains("hidden")){refreshDashboard();loadMarketplace()}},15000);
 setInterval(()=>{if(!document.getElementById("dashboard").classList.contains("hidden"))refreshKingflexyWallet()},60000);
+setInterval(()=>{if(!document.getElementById("dashboard").classList.contains("hidden")&&aiControlEnabled){runAiMonitor()}},60000);
 </script>
 </body>
 </html>

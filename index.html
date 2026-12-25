@@ -1175,7 +1175,7 @@ async function loadKingflexyPackages() {
     validPackages.forEach(pkg => {
       const packageName = String(pkg.size || pkg.bundle_size || pkg.name || (pkg.volume_gb + " GB"));
       const supplierCost = Number(pkg.price ?? pkg.price_ghs ?? pkg.cost ?? pkg.amount);
-      const retail = Math.ceil((supplierCost * 1.10 / 0.98) * 100) / 100;
+      const retail = Math.round((supplierCost * 1.05 + Number.EPSILON) * 100) / 100; // Display-only preview; server price remains authoritative.
 
       const card = document.createElement("article");
       card.className = "kingflexy-card";

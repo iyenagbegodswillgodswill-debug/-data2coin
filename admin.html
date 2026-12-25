@@ -60,9 +60,11 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 <div class="stat"><span>Needs Attention</span><strong id="attention">—</strong></div>
 <div class="stat"><span>Recorded Sales</span><strong id="sales">GH₵ 0.00</strong></div>
 <div class="stat"><span>Supplier Cost (Delivered)</span><strong id="supplierCost">GH₵ 0.00</strong></div>
+<div class="stat"><span>Gross Markup (Delivered)</span><strong id="grossMarkup">GH₵ 0.00</strong></div>
+<div class="stat"><span>Retail Markup Rate</span><strong id="markupRate">5%</strong></div>
 <div class="stat"><span>Estimated Net Profit (Delivered)</span><strong id="netProfit">GH₵ 0.00</strong></div>
 <div class="stat"><span>Paystack Fees (Delivered)</span><strong id="paymentFees">GH₵ 0.00</strong></div>
-</div><p class="small">Sales count only payments verified by Paystack. Profit is estimated only on delivered orders after supplier cost and Paystack fees. Missing historical fee data uses Paystack's published 1.95% local fee as an estimate.</p>
+</div><p class="small">Retail prices use the fixed 5% markup. Gross markup is retail price minus recorded supplier cost. Estimated net profit is calculated only on delivered orders after supplier cost and Paystack fees. If an actual fee is missing, the dashboard marks the 1.95% Paystack fee assumption as an estimate. Airtime supplier debit/commission treatment still needs KiNG FLEXY account confirmation.</p>
 </div>
 <div class="card" id="kingflexyMonitor">
 <div class="toolbar"><h2>KiNG FLEXY Supplier Wallet</h2><button class="primary" id="refreshKingflexyButton" type="button" onclick="refreshKingflexyWallet()">Check balance</button></div>
@@ -384,6 +386,8 @@ async function refreshDashboard(){
  for(const [id,key] of [["totalOrders","total_orders"],["customers","customers"],["verifiedPayments","verified_payments"],["awaitingPayment","awaiting_payment"],["rejectedPayments","rejected_payments"],["delivered","delivered"],["attention","attention_required"]])document.getElementById(id).textContent=s[key]??0;
  document.getElementById("sales").textContent=money(s.recorded_sales_ghs);
  document.getElementById("supplierCost").textContent=money(s.delivered_supplier_cost_ghs);
+ document.getElementById("grossMarkup").textContent=money(s.delivered_gross_markup_ghs);
+ document.getElementById("markupRate").textContent=((Number(s.markup_rate)||0.05)*100).toFixed(0)+"%";
  document.getElementById("netProfit").textContent=money(s.estimated_net_profit_ghs);
  document.getElementById("paymentFees").textContent=money(s.delivered_payment_fees_ghs);
  currentOrders=Array.isArray(data.orders)?data.orders:[];legacyOrders=Array.isArray(data.legacy_orders)?data.legacy_orders:[];

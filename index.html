@@ -958,6 +958,7 @@ function renderAirtimeQuickAmounts() {
     const button=document.createElement("button");
     button.type="button";
     button.className="airtime-quick-amount";
+    button.dataset.amount=String(amount);
     button.innerHTML='<span>GH₵'+amount+' airtime</span><small>Pay '+money(total)+'</small>';
     button.setAttribute("aria-label","Receive GH₵"+amount+" airtime, pay "+money(total));
     button.addEventListener("click",()=>{
@@ -969,7 +970,7 @@ function renderAirtimeQuickAmounts() {
     root.appendChild(button);
   });
   input.addEventListener("input",()=>{
-    root.querySelectorAll("button").forEach(item=>item.classList.toggle("selected",Number(item.getAttribute("aria-label")?.match(/GH₵(\\d+)/)?.[1])===Number(input.value)));
+    root.querySelectorAll("button").forEach(item=>item.classList.toggle("selected",Number(item.dataset.amount)===Number(input.value)));
   });
 }
 
@@ -1204,7 +1205,17 @@ async function loadKingflexyPackages() {
     box.dataset.loaded = "yes";
   } catch (error) {
     console.error("MTN package loading:", error);
-    status.textContent = error.message || "Live MTN packages could not load. Please try again.";
+    let providerStatus=null;
+    try {
+      const response=error?.context?.clone?error.context.clone():error?.context;
+      if(response?.json){
+        const details=await response.json();
+        providerStatus=details?.provider_status??null;
+      }
+    } catch (_) {}
+    status.textContent = providerStatus
+      ? "The live MTN catalogue is temporarily unavailable (supplier status "+providerStatus+"). No unverified prices are being shown. Please try again shortly."
+      : "The live MTN catalogue is temporarily unavailable. No unverified prices are being shown. Please try again shortly.";
     const retry = document.createElement("button");
     retry.type = "button";
     retry.className = "secondary";

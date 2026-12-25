@@ -620,6 +620,7 @@ main.container{max-width:760px;margin:0 auto;padding:20px 16px calc(108px + env(
 .checkout-success{padding:15px;border-radius:13px;background:rgba(59,212,119,.09);border:1px solid rgba(59,212,119,.35);color:#baf4cf;margin-top:12px}
 .checkout-wait{padding:15px;border-radius:13px;background:rgba(255,196,0,.08);border:1px solid rgba(255,196,0,.3);color:#ffe69b;margin-top:12px}
 .airtime-info{padding:20px;border-radius:18px;border:1px solid rgba(255,196,0,.28);background:linear-gradient(145deg,#21190c,#0c0b08)}
+.airtime-quick-amounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:10px 0 14px}.airtime-quick-amount{padding:12px 10px;border:1px solid rgba(255,196,0,.35);border-radius:12px;background:#17150f;color:#f5d46b;font-weight:800;cursor:pointer;text-align:center}.airtime-quick-amount.selected{border-color:#f4c542;background:#30250b;box-shadow:0 0 0 1px rgba(244,197,66,.3)}.airtime-quick-amount small{display:block;color:#eee;font-size:12px;font-weight:600;margin-top:4px}
 .airtime-info .icon{font-size:32px;margin-bottom:12px}
 .bottom-nav{display:grid;grid-template-columns:repeat(3,1fr);padding:9px 8px calc(9px + env(safe-area-inset-bottom));background:rgba(5,5,5,.97);border-top:1px solid rgba(255,196,0,.38)}
 .nav-button{width:100%;font-size:12px;padding:8px 4px}
@@ -824,6 +825,8 @@ body.theme-winter .card,body.theme-winter .data-card,body.theme-winter .kingflex
         </select>
         <label for="airtimeAmount">Airtime amount (GH₵)</label>
         <input id="airtimeAmount" type="number" min="1" max="500" step="1" placeholder="e.g. 10" required>
+        <p class="small">Popular amounts — choose one to see the total price:</p>
+        <div id="airtimeQuickAmounts" class="airtime-quick-amounts" aria-label="Popular airtime amounts"></div>
         <p class="small" id="airtimeQuote">Enter an amount to see your total before payment.</p>
         <label for="airtimeWho">Who is receiving the airtime?</label>
         <select id="airtimeWho" required><option value="self">Buy for myself</option><option value="other">Buy for someone else</option></select>
@@ -943,6 +946,31 @@ async function checkAirtimeUntilFinished(orderId, trackingToken, statusBox) {
   }
   statusBox.className="checkout-wait";
   statusBox.textContent="We are still waiting for supplier confirmation. Please do not pay again; check this order again shortly.";
+}
+
+function renderAirtimeQuickAmounts() {
+  const root=document.getElementById("airtimeQuickAmounts");
+  const input=document.getElementById("airtimeAmount");
+  if(!root||!input)return;
+  root.replaceChildren();
+  [5,10,20,50,100,200,500].forEach(amount=>{
+    const total=Math.ceil((amount*1.10/0.98)*100)/100;
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="airtime-quick-amount";
+    button.innerHTML='<span>GH₵'+amount+' airtime</span><small>Pay '+money(total)+'</small>';
+    button.setAttribute("aria-label","Receive GH₵"+amount+" airtime, pay "+money(total));
+    button.addEventListener("click",()=>{
+      input.value=String(amount);
+      root.querySelectorAll("button").forEach(item=>item.classList.remove("selected"));
+      button.classList.add("selected");
+      updateAirtimeQuote();
+    });
+    root.appendChild(button);
+  });
+  input.addEventListener("input",()=>{
+    root.querySelectorAll("button").forEach(item=>item.classList.toggle("selected",Number(item.getAttribute("aria-label")?.match(/GH₵(\\d+)/)?.[1])===Number(input.value)));
+  });
 }
 
 function updateAirtimeQuote() {
@@ -1193,6 +1221,7 @@ document.addEventListener("DOMContentLoaded", () => {
   loadKingflexyPackages();
   document.getElementById("airtimeCheckoutForm")?.addEventListener("submit", submitAirtimePurchase);
   document.getElementById("airtimeAmount")?.addEventListener("input", updateAirtimeQuote);
+  renderAirtimeQuickAmounts();
   const airtimeWho=document.getElementById("airtimeWho");
   airtimeWho?.addEventListener("change",()=>{const other=airtimeWho.value==="other";document.getElementById("airtimeRecipientWrap").hidden=!other;document.getElementById("airtimeRecipient").required=other;});
 });

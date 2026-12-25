@@ -954,7 +954,7 @@ function renderAirtimeQuickAmounts() {
   if(!root||!input)return;
   root.replaceChildren();
   [5,10,20,50,100,200,500].forEach(amount=>{
-    const total=Math.ceil((amount*1.10/0.98)*100)/100;
+    const total=Math.round((amount*1.05+Number.EPSILON)*100)/100; // 5% markup; payment fee is accounted separately.
     const button=document.createElement("button");
     button.type="button";
     button.className="airtime-quick-amount";
@@ -981,7 +981,7 @@ function updateAirtimeQuote() {
   if(!Number.isFinite(amount)||amount<1||amount>500||!Number.isInteger(amount)){
     quote.textContent="Enter an amount from GH₵1 to GH₵500.";return;
   }
-  const total=Math.ceil((amount*1.10/0.98)*100)/100;
+  const total=Math.round((amount*1.05+Number.EPSILON)*100)/100; // 5% markup; payment fee is accounted separately.
   quote.textContent="Customer receives GH₵"+amount.toFixed(2)+" airtime · Total to pay: "+money(total);
 }
 

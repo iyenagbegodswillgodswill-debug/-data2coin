@@ -86,6 +86,12 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
  <div class="stat"><span>Last monitor check</span><strong id="aiLastMonitor" style="font-size:14px">Not run</strong></div>
  <div class="stat"><span>Pending approvals</span><strong id="aiPendingCount">0</strong></div>
 </div>
+<div class="stats" style="margin-top:12px">
+ <div class="stat"><span>Last 24 hours · delivered</span><strong id="aiReportDaily" style="font-size:14px">Loading…</strong></div>
+ <div class="stat"><span>Last 7 days · delivered</span><strong id="aiReportWeekly" style="font-size:14px">Loading…</strong></div>
+ <div class="stat"><span>Last 30 days · delivered</span><strong id="aiReportMonthly" style="font-size:14px">Loading…</strong></div>
+</div>
+<p class="small">Reports include delivered orders only. Net profit is an estimate when actual payment fees are missing; the number of estimated fees is shown in each report.</p>
 <p class="small" id="aiPauseReason">Loading safety status…</p>
 <div class="toolbar">
  <div><button class="primary" id="aiToggleButton" type="button" onclick="toggleAiControls()">Enable routine AI</button>
@@ -201,7 +207,7 @@ async function login(){
  await openDashboard();
  }catch(e){showMessage("loginMessage",e.message||"Login failed.")}finally{b.disabled=false;b.textContent="Login to Dashboard"}
 }
-async function openDashboard(){document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");await refreshDashboard();await refreshKingflexyWallet();await loadMarketplace();await loadAdsAdmin();await loadThemeMode();await loadAiControl()}
+async function openDashboard(){document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");await refreshDashboard();await refreshKingflexyWallet();await loadMarketplace();await loadAdsAdmin();await loadThemeMode();await loadAiControl();if(aiControlEnabled)await runAiMonitor()}
 
 
 let aiControlEnabled=false,aiMonitorBusy=false;
@@ -222,6 +228,11 @@ async function loadAiControl(){
   document.getElementById("aiLastMonitor").textContent=aiDate(s.last_monitor_run_at);
   document.getElementById("aiPauseReason").textContent=s.sales_pause_reason||"No sales pause reason recorded.";
   document.getElementById("aiToggleButton").textContent=aiControlEnabled?"Pause routine AI":"Enable routine AI";
+  const reports=data.reports||{};
+  for(const [id,key] of [["aiReportDaily","daily"],["aiReportWeekly","weekly"],["aiReportMonthly","monthly"]]){
+   const r=reports[key]||{};
+   document.getElementById(id).textContent=money(r.estimated_net_profit_ghs)+" est. net · "+(r.delivered_orders||0)+" orders · "+(r.fee_estimates||0)+" estimated fees";
+  }
   const approvals=Array.isArray(data.approvals)?data.approvals:[];
   const pending=approvals.filter(x=>x.status==="pending");
   document.getElementById("aiPendingCount").textContent=String(pending.length);

@@ -596,8 +596,8 @@ main.container{max-width:760px;margin:0 auto;padding:20px 16px calc(108px + env(
 .home-kicker{display:inline-block;color:#ffdc62;background:rgba(255,196,0,.1);border:1px solid rgba(255,196,0,.25);border-radius:20px;padding:7px 11px;font-size:12px;font-weight:700;margin-bottom:17px}
 .home-hero h1{font-size:clamp(29px,7vw,42px);line-height:1.13;max-width:540px;margin-bottom:13px}
 .home-hero p{font-size:16px;max-width:520px}
-.home-actions{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:23px}
-.home-actions button{min-height:58px;margin:0}
+.home-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:23px}
+.home-actions button{min-width:0;min-height:58px;margin:0;padding:10px 6px;font-size:clamp(11px,2.8vw,15px);line-height:1.25;white-space:normal}
 .home-actions .secondary{background:#241b0b;border:1px solid rgba(255,196,0,.48)}
 .trust-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:15px}
 .trust-item{padding:13px 8px;text-align:center;background:rgba(255,255,255,.035);border:1px solid rgba(255,196,0,.17);border-radius:14px}
@@ -764,11 +764,12 @@ body.theme-winter .card,body.theme-winter .data-card,body.theme-winter .kingflex
     <section class="page active" id="home">
       <div class="home-hero">
         <div class="home-kicker">SIMPLE • SECURE • GHANA</div>
-        <h1>Your data and airtime, <span class="gold">made easy.</span></h1>
-        <p>Buy MTN data bundles and airtime for yourself or someone else. Choose what you need and pay with MTN MoMo, Telecel Cash or AirtelTigo Money.</p>
-        <div class="home-actions">
+        <h1>Data, airtime and bills, <span class="gold">made easy.</span></h1>
+        <p>Buy mobile data, top up airtime or pay your electricity, water and TV bills with Data2Coin.</p>
+        <div class="home-actions" aria-label="Choose a Data2Coin service">
           <button class="primary" type="button" onclick="showPage('data')">📶 Buy Data</button>
           <button class="secondary" type="button" onclick="showPage('airtime')">📱 Buy Airtime</button>
+          <button class="secondary" type="button" onclick="showPage('bills')">💡 Pay Bills</button>
         </div>
       </div>
       <section id="data2coinAdBanner" aria-label="Sponsored advertisement"></section>

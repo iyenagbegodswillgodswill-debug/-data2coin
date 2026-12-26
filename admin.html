@@ -217,6 +217,7 @@ const ADMIN_ID="53862359-f3de-43d9-a61a-a54ad875088c";
 const ADMIN_URL="https://iyenagbegodswillgodswill-debug.github.io/-data2coin/admin.html";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let currentOrders=[],legacyOrders=[],currentMomoNotifications=[];
+let currentSalesPaused=true,currentSalesPauseReason="Payment approval settings have not loaded.";
 let passwordRecoveryMode=false;
 function showPasswordRecovery(){passwordRecoveryMode=true;document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.add("hidden");document.getElementById("passwordRecoverySection").classList.remove("hidden");}
 function showMessage(id,message){const el=document.getElementById(id);el.textContent=message;el.classList.remove("hidden")}
@@ -663,6 +664,7 @@ async function refreshDashboard(){
  document.getElementById("markupRate").textContent=((Number(s.markup_rate)||0.05)*100).toFixed(0)+"%";
  document.getElementById("netProfit").textContent=money(s.estimated_net_profit_ghs);
  document.getElementById("paymentFees").textContent=money(s.delivered_payment_fees_ghs);
+ currentSalesPaused=data.sales_paused!==false;currentSalesPauseReason=String(data.sales_pause_reason||"");
  currentOrders=Array.isArray(data.orders)?data.orders:[];legacyOrders=Array.isArray(data.legacy_orders)?data.legacy_orders:[];currentMomoNotifications=Array.isArray(data.momo_notifications)?data.momo_notifications:[];
  renderBillsRoom();renderMomoNotifications();renderPaymentApprovals();renderOrders();renderAttention();renderLegacy();
  document.getElementById("lastUpdated").textContent="Updated "+new Date().toLocaleTimeString();
@@ -689,14 +691,15 @@ function renderMomoNotifications(){
 function renderBillsRoom(){const rows=currentOrders.filter(o=>o.service_type==="utility"),delivered=rows.filter(o=>o.fulfillment_status==="delivered"),paid=rows.filter(o=>["paid","refund_required"].includes(o.payment_status)),pending=rows.filter(o=>o.payment_status==="pending"),attention=rows.filter(o=>o.payment_status==="refund_required"||["manual_review","failed","pending_provider"].includes(o.fulfillment_status));const sum=(a,k)=>a.reduce((s,o)=>s+Number(o[k]||0),0);for(const [id,v] of [["billTotal",rows.length],["billPending",pending.length],["billPaid",paid.length],["billDelivered",delivered.length],["billAttention",attention.length],["billSales",money(sum(delivered,"retail_price_ghs"))],["billCost",money(sum(delivered,"supplier_cost_ghs"))],["billMarkup",money(sum(delivered,"gross_markup_ghs"))]])document.getElementById(id).textContent=v;const root=document.getElementById("billsList");root.replaceChildren();const term=(document.getElementById("searchBills")?.value||"").trim().toLowerCase(),filter=document.getElementById("billStatusFilter")?.value||"";const list=rows.filter(o=>{const st=o.fulfillment_status==="delivered"?"delivered":o.fulfillment_status==="pending_provider"?"pending_provider":o.fulfillment_status==="manual_review"?"manual_review":o.payment_status;const hay=[o.account_number,o.customer_name,o.payer_phone,o.payment_reference,o.supplier_reference,o.biller_label,o.id].join(" ").toLowerCase();return(!term||hay.includes(term))&&(!filter||st===filter||o.payment_status===filter||o.fulfillment_status===filter)});if(!list.length){add(root,"p","No bill transactions match this filter.","small");return}list.forEach(o=>{const card=document.createElement("article");card.className="item";add(card,"h3",(o.biller_label||"Utility bill")+" · "+money(o.retail_price_ghs));add(card,"span","Payment: "+o.payment_status,badgeClass(o.payment_status));add(card,"span"," Delivery: "+o.fulfillment_status,badgeClass(o.fulfillment_status));add(card,"p","Account: "+o.account_number+" · Customer: "+(o.customer_name||"Not returned"));add(card,"p","Contact: "+o.payer_phone+" · Registered phone: "+(o.recipient_phone||"—"));add(card,"p","Bill value: "+money(o.supplier_cost_ghs)+" · Customer price: "+money(o.retail_price_ghs)+" · Gross markup: "+money(o.gross_markup_ghs));add(card,"p","Customer reference: "+(o.customer_reference||"—"));add(card,"p","Payment reference: "+o.payment_reference);add(card,"p","Supplier reference: "+o.supplier_reference);add(card,"p","Approval: "+(o.approval_status||"not recorded"));if(o.provider_order_id)add(card,"p","Supplier order ID: "+o.provider_order_id);if(o.provider_message)add(card,"p","Latest status: "+o.provider_message);if(o.paid_at)add(card,"p","Paid: "+new Date(o.paid_at).toLocaleString());if(o.delivered_at)add(card,"p","Delivered: "+new Date(o.delivered_at).toLocaleString());addSupplierActionButtons(card,o);root.appendChild(card)})}
 function addSupplierActionButtons(card,order){
  if(order.payment_status==="pending"&&order.fulfillment_status==="not_started"){
-  const send=document.createElement("button");send.className="primary";send.textContent="CONFIRM PAYMENT & SEND ORDER";send.addEventListener("click",()=>manualApprovePayment(order));card.appendChild(send);
+  const send=document.createElement("button");send.className="primary";send.textContent="CONFIRM PAYMENT & SEND ORDER";send.disabled=currentSalesPaused;send.title=currentSalesPaused?(currentSalesPauseReason||"Sales are paused while existing orders are reconciled."):"Confirm this exact MoMo payment and send this order once.";send.addEventListener("click",()=>manualApprovePayment(order));card.appendChild(send);
  }else if(["pending_provider","manual_review","processing"].includes(order.fulfillment_status)){
   const check=document.createElement("button");check.className="gray";check.textContent="CHECK SUPPLIER STATUS";check.addEventListener("click",()=>checkSupplierStatus(order));card.appendChild(check);
  }
 }
 async function manualApprovePayment(order){
  if(!order||order.payment_status!=="pending"||order.fulfillment_status!=="not_started")return;
- if(!confirm("Confirm that you personally received the exact MoMo amount for this order. This will mark this specific order as paid and immediately send one supplier request to KiNG FLEXY. Do not approve twice."))return;
+ if(currentSalesPaused){showMessage("dashboardMessage",currentSalesPauseReason||"Sales are paused while existing orders are reconciled.");return;}
+ if(!confirm("Confirm that you personally received the exact MoMo amount for this "+String(order.service_type||"")+" order. This marks only this order paid and sends one supplier request to KiNG FLEXY. Do not approve twice."))return;
  const note=prompt("Optional audit note (for example: MoMo balance and transaction reference checked):");
  if(note===null)return;
  try{
@@ -718,18 +721,22 @@ async function checkSupplierStatus(order){
 }
 function renderPaymentApprovals(){
  const root=document.getElementById("paymentApprovalsList");if(!root)return;root.replaceChildren();
+ if(currentSalesPaused){add(root,"p","Approvals are locked while existing paid orders are being reconciled. "+(currentSalesPauseReason||"No new supplier orders can be sent."),"small");}
  const rows=currentOrders.filter(o=>o.payment_status==="pending"&&o.fulfillment_status==="not_started");
  if(!rows.length){add(root,"p","No orders are currently waiting for manual payment confirmation.","small");return}
  rows.forEach(o=>{
   const card=document.createElement("article");card.className="item";
-  add(card,"h3",(o.package_size||"Customer order")+" · "+money(o.retail_price_ghs));
-  add(card,"span","AWAITING YOUR MoMo CONFIRMATION",badgeClass("pending"));
-  add(card,"p","Recipient: "+(o.recipient_phone||"—")+" · Payer: "+(o.payer_phone||"—"));
+  add(card,"h3",String(o.service_type||"service").toUpperCase()+" · "+(o.package_size||"Customer order")+" · "+money(o.retail_price_ghs));
+  add(card,"span","PENDING PAYMENT · AWAITING YOUR MoMo CHECK",badgeClass("pending"));
+  if(o.service_type==="utility")add(card,"p","Bill account: "+(o.account_number||"—")+" · Customer: "+(o.customer_name||"Not returned"));
+  else add(card,"p","Recipient: "+(o.recipient_phone||"—"));
+  add(card,"p","Payer: "+(o.payer_phone||"—"));
   add(card,"p","Customer reference: "+(o.customer_reference||"—"));
   add(card,"p","Payment reference: "+(o.payment_reference||"—"));
   add(card,"p","Order ID: "+o.id,"small");
   const send=document.createElement("button");send.className="primary";send.type="button";send.textContent="CONFIRM PAYMENT & SEND ORDER";
-  send.disabled=false;send.title="Confirm the MoMo payment you personally verified and send this order to KiNG FLEXY.";
+  send.disabled=currentSalesPaused;
+  send.title=currentSalesPaused?(currentSalesPauseReason||"Sales are paused until reconciliation is complete."):"Confirm the exact MoMo payment you personally verified. This sends only this order to KiNG FLEXY.";
   send.addEventListener("click",()=>manualApprovePayment(o));
   card.appendChild(send);
   root.appendChild(card);

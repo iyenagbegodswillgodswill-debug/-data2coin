@@ -669,11 +669,11 @@ function addSupplierActionButtons(card,order){
 }
 async function manualApprovePayment(order){
  if(!order||order.payment_status!=="pending"||order.fulfillment_status!=="not_started")return;
- if(!confirm("Have you personally checked MTN MoMo and confirmed the exact amount and payment reference? Tapping OK will approve this payment and send this exact order to KiNG FLEXY using the supplier wallet. Do not approve twice."))return;
+ if(!confirm("Confirm that you personally received the exact MoMo amount for this order. This will mark this specific order as paid and immediately send one supplier request to KiNG FLEXY. Do not approve twice."))return;
  const note=prompt("Optional audit note (for example: MoMo balance and transaction reference checked):");
  if(note===null)return;
  try{
-  const {data,error}=await db.functions.invoke("data2coin-manual-fulfilment",{body:{action:"fulfil",service_type:order.service_type,order_id:order.id,note}});
+  const {data,error}=await db.functions.invoke("data2coin-manual-fulfilment",{body:{action:"fulfil",service_type:order.service_type,order_id:order.id,note,confirmed_payment:true}});
   if(error||!data?.success)throw new Error(data?.error||error?.message||"The order was not sent.");
   showMessage("dashboardMessage",data.message||"Manual approval recorded. Refreshing the supplier status...");
   await refreshDashboard();

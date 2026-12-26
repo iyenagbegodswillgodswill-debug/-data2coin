@@ -992,7 +992,7 @@ async function submitAirtimePurchase(event) {
   if(!isValidGhMobile(recipient)||!isValidGhMobile(payer)){feedback.textContent="Enter valid Ghana mobile numbers for the buyer and recipient.";return;}
   if(!Number.isInteger(amount)||amount<1||amount>500){feedback.textContent="Enter an airtime amount from GH₵1 to GH₵500.";return;}
   button.disabled=true;button.textContent="Creating checkout...";
-  feedback.textContent="Saving your "+network+" airtime checkout. No supplier purchase or payment request will be sent in test mode.";
+  feedback.textContent="Preparing your secure MoMo payment details. Do not send money until your checkout displays the official Data2Coin account and payment reference.";
   try{
     const {data,error}=await supabaseClient.functions.invoke("start-live-airtime-payment",{
       body:{network,amount_ghs:amount,recipient_phone:recipient,payment_phone:payer}
@@ -1002,18 +1002,21 @@ async function submitAirtimePurchase(event) {
       try{const response=error.context?.clone?error.context.clone():error.context;if(response?.json){const details=await response.json();reason=details?.error||details?.message||reason}}catch(_){}
       throw new Error(reason);
     }
-    if(!data?.success||!data.order_id||!data.tracking_token||!data.payment_reference)throw new Error(data?.error||"Airtime checkout could not be created.");
+    if(!data?.success||data.mode!=="manual_momo"||!data.order_id||!data.tracking_token||!data.payment_reference||!data.receiving_account_name||!data.receiving_account_number){
+      throw new Error(data?.error||"Airtime checkout is temporarily unavailable. No payment has been requested. Please try again later.");
+    }
     form.replaceChildren();
-    const title=document.createElement("h2");title.textContent=data.network+" airtime checkout";
-    const warning=document.createElement("div");warning.className="checkout-wait";warning.textContent="TEST MODE — do not send money. Payment verification and airtime delivery are still disabled.";
+    const title=document.createElement("h2");title.textContent=data.network+" airtime payment details";
+    const warning=document.createElement("div");warning.className="checkout-wait";warning.textContent="PAYMENT INSTRUCTIONS — Send the exact amount below to the Data2Coin MoMo account. Use your unique payment reference. Airtime is sent only after Data2Coin verifies payment.";
     const details=document.createElement("div");details.className="order-box";
-    [["Network",data.network],["Airtime credit",money(data.airtime_amount_ghs)],["Total customer price",money(data.amount_ghs)],["Buyer / payer",data.payer_phone],["Customer reference",data.customer_reference],["Recipient",data.recipient_phone],["MoMo account name",data.receiving_account_name],["MoMo receiving number",data.receiving_account_number],["Payment reference",data.payment_reference]].forEach(([label,value])=>{
+    [["MoMo account name",data.receiving_account_name],["MoMo receiving number",data.receiving_account_number],["Exact amount to pay",money(data.amount_ghs)],["Buyer / payer number",data.payer_phone],["Customer reference",data.customer_reference],["Network",data.network],["Airtime recipient",data.recipient_phone],["Payment reference",data.payment_reference],["Payment status","Awaiting payment confirmation"]].forEach(([label,value])=>{
       const row=document.createElement("p");row.style.margin="8px 0";const strong=document.createElement("strong");strong.textContent=label+": ";const span=document.createElement("span");span.textContent=String(value??"");row.append(strong,span);details.appendChild(row);
     });
     const copy=document.createElement("button");copy.type="button";copy.className="secondary";copy.textContent="Copy payment reference";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(data.payment_reference);copy.textContent="Reference copied"}catch(_){copy.textContent=data.payment_reference}});
-    const order=document.createElement("p");order.className="small";order.style.marginTop="12px";order.textContent="Order ID: "+data.order_id+" · Saved in the Data2Coin order records.";
-    const customerCopy=document.createElement("button");customerCopy.type="button";customerCopy.className="secondary";customerCopy.textContent="Copy customer reference";customerCopy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(data.customer_reference);customerCopy.textContent="Customer reference copied"}catch(_){customerCopy.textContent=data.customer_reference}});form.append(title,warning,details,copy,customerCopy,order);
-  }catch(err){feedback.textContent=err.message||"Airtime checkout could not be created.";button.disabled=false;button.textContent="Try again";}
+    const order=document.createElement("p");order.className="small";order.style.marginTop="12px";order.textContent="Keep your customer reference "+data.customer_reference+" to check your order.";
+    const tracking=document.createElement("a");tracking.href="track.html?token="+encodeURIComponent(data.tracking_token);tracking.textContent="Track this airtime order";tracking.className="secondary";tracking.style.display="inline-block";tracking.style.marginTop="10px";
+    form.append(title,warning,details,copy,order,tracking);
+  }catch(err){const reason=String(err?.message||"");feedback.textContent=/safety|paused|reconciliation|temporarily unavailable/i.test(reason)?"Airtime orders are temporarily unavailable. No payment has been requested. Please try again later.":reason||"Airtime checkout could not be created. No payment has been requested.";button.disabled=false;button.textContent="Try again";}
 }
 
 function openDataCheckout(pkg, packageName, displayedPrice, network) {

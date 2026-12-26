@@ -198,6 +198,8 @@ const ADMIN_ID="53862359-f3de-43d9-a61a-a54ad875088c";
 const ADMIN_URL="https://iyenagbegodswillgodswill-debug.github.io/-data2coin/admin.html";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let currentOrders=[],legacyOrders=[],currentMomoNotifications=[];
+let passwordRecoveryMode=false;
+function showPasswordRecovery(){passwordRecoveryMode=true;document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.add("hidden");document.getElementById("passwordRecoverySection").classList.remove("hidden");}
 function showMessage(id,message){const el=document.getElementById(id);el.textContent=message;el.classList.remove("hidden")}
 function hideMessage(id){document.getElementById(id).classList.add("hidden")}
 function money(v){return "GH₵ "+Number(v||0).toFixed(2)}
@@ -247,13 +249,7 @@ async function saveNewAdminPassword(){
  }catch(e){showMessage("recoveryMessage",e.message||"Could not update the password. Reopen the latest reset email and try again.");}
  finally{button.disabled=false;button.textContent="Save new password"}
 }
-db.auth.onAuthStateChange((event)=>{
- if(event==="PASSWORD_RECOVERY"){
-  document.getElementById("loginSection").classList.add("hidden");
-  document.getElementById("dashboard").classList.add("hidden");
-  document.getElementById("passwordRecoverySection").classList.remove("hidden");
- }
-});
+db.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY")showPasswordRecovery();});
 async function openDashboard(){document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");await Promise.allSettled([refreshDashboard(),refreshKingflexyWallet(),loadMarketplace(),loadAdsAdmin(),loadThemeMode(),loadAiControl()]);if(aiControlEnabled)await runAiMonitor()}
 
 
@@ -619,8 +615,22 @@ function renderLegacy(){
  legacyOrders.forEach(o=>{const card=document.createElement("article");card.className="item";add(card,"h3","Old Order #"+o.id+" · "+money(o.amount_ghs));add(card,"span","Payment: "+o.status,badgeClass(o.status));add(card,"p","Buyer: "+o.buyer_contact+" · Delivery: "+(o.delivery_status||"not recorded"));add(card,"p","Created: "+(o.created_at?new Date(o.created_at).toLocaleString():"—"));root.appendChild(card)});
 }
 async function logout(){await db.auth.signOut();currentOrders=[];legacyOrders=[];document.getElementById("dashboard").classList.add("hidden");document.getElementById("loginSection").classList.remove("hidden");document.getElementById("password").value=""}
-async function checkSession(){const {data}=await db.auth.getSession();if(data.session&&await verifyAdmin())await openDashboard()}
-checkSession();setInterval(()=>{if(!document.getElementById("dashboard").classList.contains("hidden")){refreshDashboard();loadMarketplace()}},15000);
+async function checkSession(){
+  const url=new URL(window.location.href);
+  const hashParams=new URLSearchParams(url.hash.replace(/^#/,""));
+  const recoveryRequested=url.searchParams.get("type")==="recovery"||hashParams.get("type")==="recovery";
+  if(recoveryRequested){
+   passwordRecoveryMode=true;
+   const {data,error}=await db.auth.getSession();
+   if(error){showMessage("loginMessage","The reset link could not be verified. Request a fresh password-reset email.");return}
+   if(data.session&&await verifyAdmin()){showPasswordRecovery();return}
+   showMessage("loginMessage","The reset link has expired or was not verified. Request a new password-reset email and open the newest link on this same browser.");
+   return;
+  }
+  const {data}=await db.auth.getSession();
+  if(data.session&&await verifyAdmin())await openDashboard();
+ }
+ checkSession();setInterval(()=>{if(!document.getElementById("dashboard").classList.contains("hidden")){refreshDashboard();loadMarketplace()}},15000);
 setInterval(()=>{if(!document.getElementById("dashboard").classList.contains("hidden"))refreshKingflexyWallet()},30000);
 setInterval(()=>{if(!document.getElementById("dashboard").classList.contains("hidden")&&aiControlEnabled){runAiMonitor()}},60000);
 </script>

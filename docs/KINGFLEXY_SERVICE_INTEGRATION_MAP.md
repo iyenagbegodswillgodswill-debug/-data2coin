@@ -39,7 +39,7 @@ Base URL: `https://api.kingflexygh.com/api/v2`. KiNG FLEXY documentation says ke
 
 - The global `data2coin_ai_settings.sales_paused` flag is ON. Its reason is an unresolved paid order requiring reconciliation. Checkout must remain blocked until that issue is safely reconciled.
 - The unresolved historical data order `D2C-NCFBY` is paid and `refund_required` / `manual_review`. It must be reconciled before sales are resumed. The old TEST MODE records remain unpaid and must not be treated as live orders.
-- The admin dashboard Edge Function currently filters the active order feed to one retained order. New product orders must not be hidden by that filter when their dashboard integration is added.
+- The admin dashboard order-feed filter is being corrected to show genuine data, airtime and utility orders while excluding clearly labelled TEST MODE previews from the active feed. All records remain preserved in the database.
 - GitHub's data checkout source was stale and still contained a TEST MODE response while Supabase had deployed live manual-MoMo v25. This source has now been synchronized. Airtime checkout source has also been synchronized to deployed v17.
 - Airtime status lookup was aligned to `KINGFLEXY_COMMISSION_API_KEY` and deployed as `get-live-airtime-order` v6; it now matches the documented Commission Services credential.
 - The repository does not yet contain all deployed Supabase Edge Function sources. Keep source control and deployed versions aligned before broad changes.

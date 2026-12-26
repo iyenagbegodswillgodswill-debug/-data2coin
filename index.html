@@ -1051,7 +1051,7 @@ function openDataCheckout(pkg, packageName, displayedPrice) {
     event.preventDefault();
     const paymentPhone = normalizeGhPhone(payer.value);
     const recipientPhone = normalizeGhPhone(recipient.value);
-    if (!/^0\\d{9}$/.test(recipientPhone) || !/^0\\d{9}$/.test(paymentPhone)) {
+    if (!/^0\d{9}$/.test(recipientPhone) || !/^0\d{9}$/.test(paymentPhone)) {
       feedback.textContent = "Enter valid Ghana phone numbers in both boxes (for example, 0241234567).";
       return;
     }

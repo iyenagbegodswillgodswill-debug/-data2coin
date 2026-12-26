@@ -41,7 +41,7 @@ Base URL: `https://api.kingflexygh.com/api/v2`. KiNG FLEXY documentation says ke
 - The unresolved historical data order `D2C-NCFBY` is paid and `refund_required` / `manual_review`. It must be reconciled before sales are resumed. The old TEST MODE records remain unpaid and must not be treated as live orders.
 - The admin dashboard Edge Function currently filters the active order feed to one retained order. New product orders must not be hidden by that filter when their dashboard integration is added.
 - GitHub's data checkout source was stale and still contained a TEST MODE response while Supabase had deployed live manual-MoMo v25. This source has now been synchronized. Airtime checkout source has also been synchronized to deployed v17.
-- Airtime status lookup currently references a different environment-variable name from the unified manual-fulfilment function. Align it to the Commission Services live key before relying on automated status checks.
+- Airtime status lookup was aligned to `KINGFLEXY_COMMISSION_API_KEY` and deployed as `get-live-airtime-order` v6; it now matches the documented Commission Services credential.
 - The repository does not yet contain all deployed Supabase Edge Function sources. Keep source control and deployed versions aligned before broad changes.
 
 ## Implementation order

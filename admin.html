@@ -54,7 +54,7 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 </section>
 <section id="dashboard" class="hidden">
 <div class="card">
-<div class="toolbar"><div><h2>Welcome, Admin</h2><p class="small">Monitor direct customer purchases from Data2Coin.</p></div><div><button class="primary" onclick="refreshDashboard();refreshKingflexyWallet()">Refresh</button><button class="red" onclick="logout()">Logout</button></div></div>
+<div class="toolbar"><div><h2>Welcome, Admin</h2><p class="small">Monitor direct customer purchases from Data2Coin.</p></div><div><button class="primary" type="button" onclick="runRefresh(this,[refreshDashboard,refreshKingflexyWallet],'Refresh')">Refresh</button><button class="red" onclick="logout()">Logout</button></div></div>
 <div id="dashboardMessage" class="message hidden"></div>
 </div>
 <div class="card"><h2>Business Overview</h2>
@@ -75,7 +75,7 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 </div><p class="small">Retail prices use the fixed 5% markup. Gross markup is retail price minus recorded supplier cost. Estimated net profit is calculated only on delivered orders after supplier cost and Paystack fees. If an actual fee is missing, the dashboard marks the 1.95% Paystack fee assumption as an estimate. Airtime supplier debit/commission treatment still needs KiNG FLEXY account confirmation.</p>
 </div>
 <div class="card" id="kingflexyMonitor">
-<div class="toolbar"><h2>KiNG FLEXY Supplier Wallet</h2><button class="primary" id="refreshKingflexyButton" type="button" onclick="refreshKingflexyWallet()">Check balance</button></div>
+<div class="toolbar"><h2>KiNG FLEXY Supplier Wallet</h2><button class="primary" id="refreshKingflexyButton" type="button" onclick="runRefresh(this,refreshKingflexyWallet,'Check balance')">Check balance</button></div>
 <p class="small">Private supplier account monitor. The balance below is read directly from KiNG FLEXY; it is not a Data2Coin customer balance.</p>
 <div class="stats">
 <div class="stat"><span>KiNG FLEXY wallet balance</span><strong id="kingflexyBalance">Checking…</strong></div>
@@ -114,7 +114,7 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 <p class="small">Approving a request records permission only. It does not issue a refund, send a payout or purchase supplier services.</p>
 <div id="aiApprovals"><p class="small">Loading approval requests…</p></div>
 <hr style="border-color:#414b38;margin:18px 0">
-<div class="toolbar"><h3>AI activity & audit log</h3><button class="gray" type="button" onclick="loadAiControl()">Refresh log</button></div>
+<div class="toolbar"><h3>AI activity & audit log</h3><button class="gray" type="button" onclick="runRefresh(this,loadAiControl,'Refresh log')">Refresh log</button></div>
 <div id="aiEvents"><p class="small">Loading activity…</p></div>
 </div>
 <div class="card">
@@ -136,7 +136,7 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 <div id="marketplaceMessage" class="message hidden" role="status"></div>
 </form>
 <hr style="border-color:#414b38;margin:18px 0">
-<div class="toolbar"><h3>Manage public posts</h3><button class="gray" type="button" onclick="loadMarketplace()">Refresh posts</button></div>
+<div class="toolbar"><h3>Manage public posts</h3><button class="gray" type="button" onclick="runRefresh(this,loadMarketplace,'Refresh posts')">Refresh posts</button></div>
 <div id="marketplaceList"><p class="small">Loading marketplace posts...</p></div>
 </div>
 
@@ -157,7 +157,7 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 <div><button class="primary" id="adSave" type="submit">Save advert</button><button class="gray" type="button" onclick="resetAdForm()">Clear form</button></div>
 <div id="adMessage" class="message hidden" role="status"></div>
 </form><hr style="border-color:#414b38;margin:18px 0">
-<div class="toolbar"><h3>Campaigns</h3><button class="gray" type="button" onclick="loadAdsAdmin()">Refresh adverts</button></div><div id="adList"><p class="small">Loading campaigns...</p></div>
+<div class="toolbar"><h3>Campaigns</h3><button class="gray" type="button" onclick="runRefresh(this,loadAdsAdmin,'Refresh adverts')">Refresh adverts</button></div><div id="adList"><p class="small">Loading campaigns...</p></div>
 </div>
 <div class="card" id="seasonalManager">
 <h2>Automatic Seasonal Theme</h2>
@@ -167,9 +167,9 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 <button class="primary" type="button" onclick="saveThemeMode()">Save appearance</button><div id="themeMessage" class="message hidden" role="status"></div>
 </div>
 
-<div class="card" id="billsRoom"><div class="toolbar"><div><h2>💡 Bills Room</h2><p class="small">Separate operations room for ECG, Ghana Water, DStv, GOtv and StarTimes. Data and Airtime remain in their existing order room.</p></div><button class="primary" type="button" onclick="refreshDashboard()">Refresh bills</button></div><div class="stats"><div class="stat"><span>Total bill orders</span><strong id="billTotal">0</strong></div><div class="stat"><span>Awaiting payment</span><strong id="billPending">0</strong></div><div class="stat"><span>Payment verified</span><strong id="billPaid">0</strong></div><div class="stat"><span>Delivered</span><strong id="billDelivered">0</strong></div><div class="stat"><span>Needs attention</span><strong id="billAttention">0</strong></div><div class="stat"><span>Delivered sales</span><strong id="billSales">GH₵ 0.00</strong></div><div class="stat"><span>Supplier bill value</span><strong id="billCost">GH₵ 0.00</strong></div><div class="stat"><span>Gross markup</span><strong id="billMarkup">GH₵ 0.00</strong></div></div><div class="filters"><input id="searchBills" placeholder="Search account, payer or reference" oninput="renderBillsRoom()"><select id="billStatusFilter" onchange="renderBillsRoom()"><option value="">All bill statuses</option><option value="pending">Awaiting payment</option><option value="paid">Paid</option><option value="delivered">Delivered</option><option value="pending_provider">Supplier processing</option><option value="manual_review">Manual review</option><option value="refund_required">Refund required</option><option value="failed">Failed</option></select></div><div id="billsList"><p class="small">Sign in to load bills.</p></div></div>
+<div class="card" id="billsRoom"><div class="toolbar"><div><h2>💡 Bills Room</h2><p class="small">Separate operations room for ECG, Ghana Water, DStv, GOtv and StarTimes. Data and Airtime remain in their existing order room.</p></div><button class="primary" type="button" onclick="runRefresh(this,refreshDashboard,'Refresh bills')">Refresh bills</button></div><div class="stats"><div class="stat"><span>Total bill orders</span><strong id="billTotal">0</strong></div><div class="stat"><span>Awaiting payment</span><strong id="billPending">0</strong></div><div class="stat"><span>Payment verified</span><strong id="billPaid">0</strong></div><div class="stat"><span>Delivered</span><strong id="billDelivered">0</strong></div><div class="stat"><span>Needs attention</span><strong id="billAttention">0</strong></div><div class="stat"><span>Delivered sales</span><strong id="billSales">GH₵ 0.00</strong></div><div class="stat"><span>Supplier bill value</span><strong id="billCost">GH₵ 0.00</strong></div><div class="stat"><span>Gross markup</span><strong id="billMarkup">GH₵ 0.00</strong></div></div><div class="filters"><input id="searchBills" placeholder="Search account, payer or reference" oninput="renderBillsRoom()"><select id="billStatusFilter" onchange="renderBillsRoom()"><option value="">All bill statuses</option><option value="pending">Awaiting payment</option><option value="paid">Paid</option><option value="delivered">Delivered</option><option value="pending_provider">Supplier processing</option><option value="manual_review">Manual review</option><option value="refund_required">Refund required</option><option value="failed">Failed</option></select></div><div id="billsList"><p class="small">Sign in to load bills.</p></div></div>
 <div class="card" id="momoNotificationRoom">
-<div class="toolbar"><div><h2>📩 Incoming MoMo Notifications</h2><p class="small">Messages received from the connected phone notification bridge. Every SMS is unverified until reconciled against the payer, amount and unique payment reference.</p></div><button class="gray" type="button" onclick="refreshDashboard()">Refresh notifications</button></div>
+<div class="toolbar"><div><h2>📩 Incoming MoMo Notifications</h2><p class="small">Messages received from the connected phone notification bridge. Every SMS is unverified until reconciled against the payer, amount and unique payment reference.</p></div><button class="gray" type="button" onclick="runRefresh(this,refreshDashboard,'Refresh notifications')">Refresh notifications</button></div>
 <div class="stats"><div class="stat"><span>Notifications received</span><strong id="momoNotificationCount">0</strong></div><div class="stat"><span>Latest notification</span><strong id="momoNotificationLatest" style="font-size:14px">None yet</strong></div></div>
 <div id="momoNotificationList"><p class="small">No notifications loaded.</p></div>
 </div>
@@ -250,6 +250,20 @@ async function saveNewAdminPassword(){
  finally{button.disabled=false;button.textContent="Save new password"}
 }
 db.auth.onAuthStateChange((event)=>{if(event==="PASSWORD_RECOVERY")showPasswordRecovery();});
+async function runRefresh(button,tasks,idleLabel){
+ if(button?.disabled)return;
+ const label=idleLabel||button?.textContent||'Refresh';
+ if(button){button.disabled=true;button.textContent='Refreshing…'}
+ try{
+  const list=Array.isArray(tasks)?tasks:[tasks];
+  const results=await Promise.allSettled(list.map(task=>Promise.resolve().then(()=>task())));
+  const failed=results.find(result=>result.status==='rejected');
+  if(failed)throw failed.reason||new Error('One or more sections could not be refreshed.');
+ }catch(error){
+  const message=error?.message||'Refresh failed. Please try again.';
+  if(typeof showMessage==='function')showMessage('dashboardMessage',message);else console.error('Data2Coin refresh:',error);
+ }finally{if(button){button.disabled=false;button.textContent=label}}
+}
 async function openDashboard(){document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");await Promise.allSettled([refreshDashboard(),refreshKingflexyWallet(),loadMarketplace(),loadAdsAdmin(),loadThemeMode(),loadAiControl()]);if(aiControlEnabled)await runAiMonitor()}
 
 
@@ -532,8 +546,10 @@ async function refreshKingflexyWallet(){
 }
 async function refreshDashboard(){
  hideMessage("dashboardMessage");if(!await verifyAdmin()){document.getElementById("dashboard").classList.add("hidden");document.getElementById("loginSection").classList.remove("hidden");showMessage("loginMessage","Please sign in again.");return}
- const {data,error}=await db.functions.invoke("admin-orders-dashboard",{body:{}});
- if(error||!data?.success){showMessage("dashboardMessage",data?.error||error?.message||"Could not load orders.");return}
+ let data,error;
+ try{const result=await db.functions.invoke("admin-orders-dashboard",{body:{}});data=result.data;error=result.error;}
+ catch(requestError){showMessage("dashboardMessage",requestError?.message||"Network error while refreshing orders. Check your connection and try again.");return}
+ if(error||!data?.success){showMessage("dashboardMessage",data?.error||error?.message||"Could not load orders. Please try again.");return}
  const s=data.summary||{};
  for(const [id,key] of [["totalOrders","total_orders"],["customers","customers"],["verifiedPayments","verified_payments"],["awaitingPayment","awaiting_payment"],["rejectedPayments","rejected_payments"],["delivered","delivered"],["attention","attention_required"]])document.getElementById(id).textContent=s[key]??0;
  document.getElementById("sales").textContent=money(s.recorded_sales_ghs);

@@ -49,9 +49,9 @@ Base URL: `https://api.kingflexygh.com/api/v2`. KiNG FLEXY documentation says ke
 2. Align existing data, airtime, and utility order/payment/fulfilment/status handling and verify the live MoMo workflow.
 3. Add Standard Bundles and Special Bundles catalogue + checkout using `pack_id` and Commission Services credential.
 4. Add Results Checker catalogue + checkout + secure voucher delivery/retrieval.
-6. Add SMS only after the separate SMS live credential, sender ID and credit balance are confirmed; require explicit approval for paid sends.
-7. Add branded USSD after account activation. Mashup remains available through supplier USSD unless KiNG FLEXY publishes a supported API.
-8. Run controlled end-to-end tests while sales remain paused; only then consider enabling each service.
+5. Add SMS only after the separate SMS live credential, sender ID and credit balance are confirmed; require explicit approval for paid sends.
+6. Verify shared USSD shop access and activate branded USSD only after the assigned code and account activation are confirmed. Mashup remains available through supplier USSD unless KiNG FLEXY publishes a supported API.
+7. Run controlled end-to-end tests while sales remain paused; only then consider enabling each service.
 
 ## Official KiNG FLEXY documentation
 

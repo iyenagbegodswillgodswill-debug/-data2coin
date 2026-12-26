@@ -93,6 +93,7 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 </div>
 <p class="small">Reports include delivered orders only. Net profit is an estimate when actual payment fees are missing; the number of estimated fees is shown in each report.</p>
 <p class="small" id="aiPauseReason">Loading safety status…</p>
+<div class="message" id="paymentApprovalModeStatus">Payment review: loading…</div><p class="small">Manual approval is active now. AI payment approval stays off until the iPhone notification bridge is connected and verified. Only one approval method is active at a time.</p>
 <div class="toolbar">
  <div><button class="primary" id="aiToggleButton" type="button" onclick="toggleAiControls()">Enable routine AI</button>
  <button class="gray" type="button" onclick="runAiMonitor()">Run checks now</button></div>
@@ -228,6 +229,8 @@ async function loadAiControl(){
   document.getElementById("aiSalesStatus").textContent=s.sales_paused?"PAUSED":"Not paused";
   document.getElementById("aiLastMonitor").textContent=aiDate(s.last_monitor_run_at);
   document.getElementById("aiPauseReason").textContent=s.sales_pause_reason||"No sales pause reason recorded.";
+  const reviewMode=s.payment_approval_mode==="ai"?"AI REVIEW ACTIVE":"MANUAL REVIEW ACTIVE";
+  document.getElementById("paymentApprovalModeStatus").textContent=reviewMode+" · Manual: "+(s.manual_payment_review_enabled?"ON":"OFF")+" · AI: "+(s.ai_payment_review_enabled?"ON":"OFF")+" · iPhone bridge: "+(s.notification_bridge_connected?"CONNECTED":"NOT CONNECTED");
   document.getElementById("aiToggleButton").textContent=aiControlEnabled?"Pause routine AI":"Enable routine AI";
   const reports=data.reports||{};
   for(const [id,key] of [["aiReportDaily","daily"],["aiReportWeekly","weekly"],["aiReportMonthly","monthly"]]){

@@ -42,7 +42,15 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 <input type="email" id="email" placeholder="Admin email" autocomplete="username">
 <input type="password" id="password" placeholder="Password" autocomplete="current-password">
 <button class="primary" id="loginButton" onclick="login()">Login to Dashboard</button>
-<div id="loginMessage" class="message hidden"></div>
+<button class="gray" id="forgotPasswordButton" type="button" onclick="requestPasswordReset()">Forgot password?</button>
+<div id="loginMessage" class="message hidden" role="status"></div>
+</section>
+<section id="passwordRecoverySection" class="card hidden">
+<h2>Set a new admin password</h2><p class="small">Use this secure form only after opening the password-reset link sent to your administrator email.</p>
+<input type="password" id="newAdminPassword" placeholder="New password" autocomplete="new-password" minlength="8">
+<input type="password" id="confirmAdminPassword" placeholder="Confirm new password" autocomplete="new-password" minlength="8">
+<button class="primary" id="saveNewPasswordButton" type="button" onclick="saveNewAdminPassword()">Save new password</button>
+<div id="recoveryMessage" class="message hidden" role="status"></div>
 </section>
 <section id="dashboard" class="hidden">
 <div class="card">
@@ -187,7 +195,8 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 const SUPABASE_URL="https://lulbwtfxavlddcemyfyx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_-jijVrjmTRU_HJDX33euyw_y89CrW7j";
 const ADMIN_ID="53862359-f3de-43d9-a61a-a54ad875088c";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const ADMIN_URL="https://iyenagbegodswillgodswill-debug.github.io/-data2coin/admin.html";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let currentOrders=[],legacyOrders=[],currentMomoNotifications=[];
 function showMessage(id,message){const el=document.getElementById(id);el.textContent=message;el.classList.remove("hidden")}
 function hideMessage(id){document.getElementById(id).classList.add("hidden")}
@@ -209,6 +218,42 @@ async function login(){
  await openDashboard();
  }catch(e){showMessage("loginMessage",e.message||"Login failed.")}finally{b.disabled=false;b.textContent="Login to Dashboard"}
 }
+async function requestPasswordReset(){
+ const email=document.getElementById("email").value.trim();
+ hideMessage("loginMessage");
+ if(!email){showMessage("loginMessage","Enter your administrator email first.");return}
+ const button=document.getElementById("forgotPasswordButton");button.disabled=true;button.textContent="Sending reset email…";
+ try{
+  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:ADMIN_URL});
+  if(error)throw error;
+  showMessage("loginMessage","If this email belongs to an account, Supabase will send a password-reset link. Check your inbox and spam folder.");
+ }catch(e){showMessage("loginMessage",e.message||"Could not send the reset email. Check the Supabase Auth redirect URL settings.");}
+ finally{button.disabled=false;button.textContent="Forgot password?"}
+}
+async function saveNewAdminPassword(){
+ const password=document.getElementById("newAdminPassword").value;
+ const confirmPassword=document.getElementById("confirmAdminPassword").value;
+ hideMessage("recoveryMessage");
+ if(password.length<8){showMessage("recoveryMessage","Use at least 8 characters.");return}
+ if(password!==confirmPassword){showMessage("recoveryMessage","The passwords do not match.");return}
+ const button=document.getElementById("saveNewPasswordButton");button.disabled=true;button.textContent="Saving…";
+ try{
+  const {error}=await db.auth.updateUser({password});
+  if(error)throw error;
+  if(!await verifyAdmin())throw new Error("Password changed, but this account is not authorised for the Data2Coin admin dashboard.");
+  showMessage("recoveryMessage","Password updated. Opening your admin dashboard…");
+  document.getElementById("passwordRecoverySection").classList.add("hidden");
+  await openDashboard();
+ }catch(e){showMessage("recoveryMessage",e.message||"Could not update the password. Reopen the latest reset email and try again.");}
+ finally{button.disabled=false;button.textContent="Save new password"}
+}
+db.auth.onAuthStateChange((event)=>{
+ if(event==="PASSWORD_RECOVERY"){
+  document.getElementById("loginSection").classList.add("hidden");
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("passwordRecoverySection").classList.remove("hidden");
+ }
+});
 async function openDashboard(){document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");await Promise.allSettled([refreshDashboard(),refreshKingflexyWallet(),loadMarketplace(),loadAdsAdmin(),loadThemeMode(),loadAiControl()]);if(aiControlEnabled)await runAiMonitor()}
 
 

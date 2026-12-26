@@ -593,6 +593,7 @@ header{position:relative;padding:20px 18px 18px;background:rgba(5,5,5,.96);borde
 main.container{max-width:760px;margin:0 auto;padding:20px 16px calc(108px + env(safe-area-inset-bottom))}
 .page{display:none}.page.active{display:block}
 .home-hero{position:relative;overflow:hidden;border:1px solid rgba(255,196,0,.48);border-radius:22px;padding:28px 22px;background:radial-gradient(circle at 90% 15%,rgba(255,196,0,.22),transparent 34%),linear-gradient(145deg,#2a1d08,#0b0b09 72%);box-shadow:0 18px 42px rgba(0,0,0,.38)}
+.d2c-admin-announcement{margin:0 0 16px;padding:14px 16px;border:1px solid rgba(255,196,0,.48);border-left:4px solid #ffc400;border-radius:13px;background:rgba(255,196,0,.09);color:#fff4cf;line-height:1.55;overflow-wrap:anywhere}.d2c-admin-announcement[hidden]{display:none}.d2c-admin-announcement .admin-announcement-label{display:block;margin-bottom:6px;color:#ffdc62;font-size:11px;font-weight:900;letter-spacing:1.1px;text-transform:uppercase}.d2c-admin-announcement p{margin:0;font-size:14px;white-space:pre-wrap}
 .home-kicker{display:inline-block;color:#ffdc62;background:rgba(255,196,0,.1);border:1px solid rgba(255,196,0,.25);border-radius:20px;padding:7px 11px;font-size:12px;font-weight:700;margin-bottom:17px}
 .home-hero h1{font-size:clamp(29px,7vw,42px);line-height:1.13;max-width:540px;margin-bottom:13px}
 .home-hero p{font-size:16px;max-width:520px}
@@ -764,6 +765,7 @@ body.theme-winter .card,body.theme-winter .data-card,body.theme-winter .kingflex
     <section class="page active" id="home">
       <div class="home-hero">
         <div class="home-kicker">SIMPLE • SECURE • GHANA</div>
+        <section id="data2coinAdminAnnouncement" class="d2c-admin-announcement" hidden aria-live="polite"></section>
         <h1>Data, airtime and bills, <span class="gold">made easy.</span></h1>
         <p>Buy mobile data, top up airtime or pay your electricity, water and TV bills with Data2Coin.</p>
         <div class="home-actions" aria-label="Choose a Data2Coin service">
@@ -1334,6 +1336,21 @@ document.addEventListener("DOMContentLoaded", () => {
   renderSeasonalEffects(theme);
  }
  await applyTheme();
+ async function loadAdminAnnouncement(){
+  const root=document.getElementById("data2coinAdminAnnouncement");if(!root)return;
+  try{
+   const {data,error}=await sb.from("data2coin_site_settings").select("announcement_message,announcement_active").eq("id",1).maybeSingle();
+   if(error)throw error;
+   if(!data?.announcement_active||!String(data.announcement_message||"").trim()){root.hidden=true;root.replaceChildren();return}
+   root.replaceChildren();
+   const label=document.createElement("span");label.className="admin-announcement-label";label.textContent="Data2Coin Admin";
+   const message=document.createElement("p");message.textContent=data.announcement_message;
+   root.append(label,message);root.hidden=false;
+  }catch(error){root.hidden=true;console.warn("Data2Coin announcement unavailable.",error)}
+ }
+ await loadAdminAnnouncement();
+ setInterval(loadAdminAnnouncement,60000);
+
  async function loadAds(){
   const root=document.getElementById("data2coinAdBanner");if(!root)return;
   try{

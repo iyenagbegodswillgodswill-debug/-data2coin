@@ -705,7 +705,6 @@ function renderPaymentApprovals(){
   send.disabled=false;send.title="This action is currently blocked by the business safety pause.";
   send.addEventListener("click",()=>showMessage("dashboardMessage","Approval is currently blocked. Data2Coin has unresolved older paid/refund records. Do not send supplier orders until those records are reconciled and the safety pause is legitimately cleared."));
   card.appendChild(send);
-  add(card,"p","SAFETY LOCK: the button is visible, but supplier sending is blocked until the outstanding paid/refund records are reconciled.","small");
   root.appendChild(card);
  });
 }

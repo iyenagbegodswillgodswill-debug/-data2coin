@@ -133,7 +133,7 @@ Deno.serve(async (req: Request) => {
       const { data: saved, error: saveError } = await db.from("additional_bundle_orders").update({
         fulfillment_status: next,
         provider_order_id: payload?.data?.order_id || payload?.order_id || order.provider_order_id,
-        provider_order_reference: order.supplier_reference,
+        provider_order_reference: payload?.data?.order_reference || order.supplier_reference,
         provider_message: String(payload?.message || payload?.data?.message || ("Supplier status: " + status)).slice(0, 1000),
         provider_response: { http_status: response.status, body: payload },
         delivered_at: terminalDelivered ? (order.delivered_at || new Date().toISOString()) : null,

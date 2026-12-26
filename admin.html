@@ -32,6 +32,16 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 #adForm input[type=file]{padding:9px}.ad-preview{width:100%;max-width:300px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin:8px 0;border:1px solid #5c512d}
 .ad-actions{display:flex;gap:6px;flex-wrap:wrap}
 
+
+/* Admin page navigation */
+.admin-page-nav{display:flex;gap:8px;overflow-x:auto;padding:10px;margin:0 0 16px;background:#10170f;border:1px solid rgba(255,204,0,.25);border-radius:14px;position:sticky;top:0;z-index:20}
+.admin-page-nav button{flex:0 0 auto;margin:0;background:#273020;color:#f4e8b5;border:1px solid #48543b}
+.admin-page-nav button[aria-current="page"]{background:#ffcc00;color:#171914;border-color:#ffcc00}
+.admin-page{min-width:0}
+.admin-page-heading{margin:0 0 12px;padding:14px 16px;border-radius:12px;background:#20291c;border:1px solid rgba(255,204,0,.2)}
+.admin-page-heading h2{margin:0 0 5px}
+.admin-page-heading p{margin:0;color:#c3c9b9;font-size:13px;line-height:1.5}
+@media(min-width:850px){.admin-page-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:sticky}.admin-page-nav button{white-space:normal;min-height:48px}}
 </style></style>
 </head>
 <body>
@@ -265,7 +275,74 @@ async function runRefresh(button,tasks,idleLabel){
   if(typeof showMessage==='function')showMessage('dashboardMessage',message);else console.error('Data2Coin refresh:',error);
  }finally{if(button){button.disabled=false;button.textContent=label}}
 }
-async function openDashboard(){document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");await Promise.allSettled([refreshDashboard(),refreshKingflexyWallet(),loadMarketplace(),loadAdsAdmin(),loadThemeMode(),loadAiControl()]);if(aiControlEnabled)await runAiMonitor()}
+
+function setupAdminNavigation(){
+ const dashboard=document.getElementById("dashboard");
+ if(!dashboard||dashboard.dataset.adminPagesReady==="yes")return;
+ dashboard.dataset.adminPagesReady="yes";
+ const defs=[
+  ["manual-review","Manual Review Centre","Payment confirmations and orders needing your attention."],
+  ["overview","Business Overview","A quick view of Data2Coin performance and business status."],
+  ["orders","Data & Airtime Orders","Search and review direct customer purchases."],
+  ["bills","Utility Bills","ECG, water, TV and other bill transactions."],
+  ["payments","MoMo Notifications","Incoming phone notifications. SMS messages are not proof of payment."],
+  ["suppliers","Supplier Wallet","KiNG FLEXY wallet and connection status."],
+  ["ai","AI Control Centre","Routine monitoring, safety controls, approvals and audit history."],
+  ["marketplace","Marketplace","Manage public marketplace posts."],
+  ["advertising","Advertising","Manage adverts and campaigns."],
+  ["appearance","Website Appearance","Manage seasonal themes."]
+ ];
+ const nav=document.createElement("nav");nav.className="admin-page-nav";nav.setAttribute("aria-label","Admin sections");
+ const host=document.createElement("div");host.id="adminPageHost";
+ const pages={};
+ defs.forEach(([id,title,desc])=>{
+  const page=document.createElement("section");page.className="admin-page";page.dataset.adminPage=id;page.hidden=true;
+  const heading=document.createElement("div");heading.className="admin-page-heading";
+  const h=document.createElement("h2");h.textContent=title;heading.appendChild(h);
+  const p=document.createElement("p");p.textContent=desc;heading.appendChild(p);
+  page.appendChild(heading);host.appendChild(page);pages[id]=page;
+  const button=document.createElement("button");button.type="button";button.textContent=title;
+  button.addEventListener("click",()=>showAdminPage(id));
+  nav.appendChild(button);
+ });
+ const queue=document.getElementById("paymentApprovalQueue");
+ if(queue)pages["manual-review"].appendChild(queue);
+ const rootCards=Array.from(dashboard.children).filter(el=>el.classList?.contains("card"));
+ rootCards.forEach(card=>{
+  if(card===queue||card.contains(queue)) {
+   if(card!==queue && card.querySelector("h2")?.textContent?.toLowerCase().includes("direct purchase"))pages.orders.appendChild(card);
+   return;
+  }
+  const title=(card.querySelector("h2")?.textContent||"").trim().toLowerCase();
+  let target="overview";
+  if(card.id==="billsRoom"||title.includes("bills room"))target="bills";
+  else if(card.id==="momoNotificationRoom"||title.includes("incoming momo"))target="payments";
+  else if(card.id==="aiControlCentre"||title.includes("ai control centre"))target="ai";
+  else if(card.id==="kingflexyMonitor"||title.includes("king flexy"))target="suppliers";
+  else if(card.id==="advertisingManager"||title.includes("advertising"))target="advertising";
+  else if(card.id==="seasonalManager"||title.includes("seasonal theme"))target="appearance";
+  else if(title.includes("public marketplace"))target="marketplace";
+  else if(title.includes("direct purchase"))target="orders";
+  else if(title.includes("orders requiring attention"))target="manual-review";
+  pages[target].appendChild(card);
+ });
+ dashboard.insertBefore(nav,dashboard.firstChild);
+ dashboard.insertBefore(host,nav.nextSibling);
+ showAdminPage("manual-review");
+}
+function showAdminPage(id){
+ const host=document.getElementById("adminPageHost"),nav=document.querySelector(".admin-page-nav");
+ if(!host||!nav)return;
+ host.querySelectorAll("[data-admin-page]").forEach(page=>page.hidden=page.dataset.adminPage!==id);
+ nav.querySelectorAll("button").forEach(button=>{
+  const active=button.textContent===(nav.querySelectorAll("button")[Array.from(nav.querySelectorAll("button")).findIndex(b=>b===button)]?.textContent)&&button.textContent===({
+   "manual-review":"Manual Review Centre","overview":"Business Overview","orders":"Data & Airtime Orders","bills":"Utility Bills","payments":"MoMo Notifications","suppliers":"Supplier Wallet","ai":"AI Control Centre","marketplace":"Marketplace","advertising":"Advertising","appearance":"Website Appearance"
+  }[id]);
+  if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
+ });
+}
+
+async function openDashboard(){document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");setupAdminNavigation();await Promise.allSettled([refreshDashboard(),refreshKingflexyWallet(),loadMarketplace(),loadAdsAdmin(),loadThemeMode(),loadAiControl()]);if(aiControlEnabled)await runAiMonitor()}
 
 
 let aiControlEnabled=false,aiMonitorBusy=false;

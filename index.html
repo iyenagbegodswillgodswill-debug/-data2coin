@@ -1159,11 +1159,20 @@ async function loadKingflexyPackages() {
 
   try {
     const {data, error} = await supabaseClient.functions.invoke("kingflexy-packages", {method:"GET"});
-    if (error) throw new Error(data?.error || error.message || "Could not reach the package provider.");
+    if (error) {
+      const response = error?.context?.clone ? error.context.clone() : error?.context;
+      let details = null;
+      try { if (response?.json) details = await response.json(); } catch (_) {}
+      throw new Error(details?.error || error.message || "Could not reach the package provider.");
+    }
 
+    if (data?.success === false) {
+      const statusCode = data?.provider_status ? " (supplier status " + data.provider_status + ")" : "";
+      throw new Error(String(data?.error || "No MTN packages are available right now.") + statusCode);
+    }
     const packages = data?.result?.data?.packages || data?.data?.packages || data?.packages || [];
-    if (!data?.success || !Array.isArray(packages) || packages.length === 0) {
-      throw new Error(data?.error || "No MTN packages are available right now.");
+    if (!Array.isArray(packages) || packages.length === 0) {
+      throw new Error("KiNG FLEXY returned no available MTN data bundles.");
     }
 
     const validPackages = packages.filter(pkg => Number(pkg.volume_gb) > 0 &&
@@ -1205,27 +1214,8 @@ async function loadKingflexyPackages() {
     box.dataset.loaded = "yes";
   } catch (error) {
     console.error("MTN package loading:", error);
-    let providerStatus = null;
-    let providerMessage = "";
-    try {
-      const response = error?.context?.clone ? error.context.clone() : error?.context;
-      if (response?.json) {
-        const details = await response.json();
-        providerStatus = details?.provider_status ?? response.status ?? null;
-        const providerError = details?.result?.error;
-        providerMessage = String(
-          details?.error?.message || details?.error ||
-          providerError?.message || providerError ||
-          details?.result?.message || ""
-        ).trim();
-      }
-    } catch (_) {}
-    const safeMessage = providerMessage && providerMessage !== "[object Object]"
-      ? " Provider says: " + providerMessage.slice(0, 180) + "."
-      : "";
-    status.textContent = providerStatus
-      ? "The live MTN catalogue could not load (supplier status " + providerStatus + ")." + safeMessage + " No guessed prices are being shown."
-      : "The live MTN catalogue could not load." + safeMessage + " No guessed prices are being shown.";
+    const reason = String(error?.message || "The supplier catalogue is temporarily unavailable.").slice(0, 220);
+    status.textContent = "MTN data bundles: " + reason + " No guessed prices are being shown.";
     const retry = document.createElement("button");
     retry.type = "button";
     retry.className = "secondary";

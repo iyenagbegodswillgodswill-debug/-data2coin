@@ -130,3 +130,13 @@ Read-only supplier catalogue returned HTTP 200:
 ## Launch status
 
 **Research only — not customer-launch ready.** No new bundle or voucher sales are enabled by this register. Existing Data2Coin customer services remain unchanged.
+
+
+## Implementation progress — 26 December 2026
+
+- Updated the separate `additional-services-admin.html` workspace (commit `056efdbb99b3b0b228da9a51bd626cd4c080a148`). No customer-facing page or checkout was edited.
+- Added a read-only comparison action that calls the existing `kingflexy-packages` GET endpoint for the selected network. It does not modify that function or any customer order.
+- Added a dedicated Results Checker renderer for the supplier's nested `data.data.types` response so voucher names, supplier price, stock and active status can be displayed as cards instead of an unreadable raw response.
+- Confirmed from deployed function source that `kingflexy-packages` is GET/OPTIONS only and returns the current standard package catalogue; its current active version is 16. The new comparison is a read-only call to that existing endpoint.
+- Re-fetched the updated admin page from GitHub and confirmed both new UI paths are present. The live authenticated page still needs a browser-side run to verify the rendered data.
+- Current Results Checker supplier response remains: WASSCE/NOVDEC and BECE each show GHS 18 supplier price but `available_count=0`. Do not list either for sale until stock is confirmed.

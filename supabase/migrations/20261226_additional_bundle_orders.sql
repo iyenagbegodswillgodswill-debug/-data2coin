@@ -52,7 +52,7 @@ create table if not exists public.additional_bundle_orders (
   provider_message text,
   provider_response jsonb not null default '{}'::jsonb,
 
-  tracking_token uuid not null default gen_random_uuid(),
+  tracking_token uuid not null unique default gen_random_uuid(),
 
   constraint additional_bundle_product_identity_check check (
     (product_type = 'standard' and supplier_value is not null and length(supplier_value) > 0 and supplier_pack_id is null)

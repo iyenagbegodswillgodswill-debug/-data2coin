@@ -168,3 +168,14 @@ Official KiNG FLEXY developer documentation was rechecked.
 - Next implementation should be an isolated new-bundles order path and separate order records, not a change to the existing data checkout.
 - Keep customer MoMo verification and manual admin approval before the supplier POST. Use one immutable reference per order, persist the supplier request identity before calling the supplier, and reconcile ambiguous outcomes by the same reference.
 - No supplier purchase, sandbox purchase, live transaction, webhook activation, new secret, or customer-facing release was performed as part of this documentation work.
+
+
+## Isolated order storage created — 26 December 2026
+
+- Added a new table, `public.additional_bundle_orders`, through a separate additive Supabase migration.
+- Verified the table exists and confirmed its columns, constraints, and indexes.
+- Row Level Security is enabled and there are **no direct client policies**. The `anon` and `authenticated` roles have no table privileges; server-side service-role functions must perform all access after administrator verification.
+- The table stores Standard versus Special product identity separately, exact supplier identifiers/snapshot, supplier and customer prices, unique payment/supplier references, manual payment approval fields, fulfilment state, provider references, and tracking token.
+- The table is empty. No customer orders were created, no existing order tables were changed, and no customer-facing checkout was connected.
+- The SQL migration is preserved at `supabase/migrations/20261226_additional_bundle_orders.sql`.
+- The migration was applied successfully and verified by querying PostgreSQL metadata. The repository migration file was aligned with the applied schema, including a unique tracking token.

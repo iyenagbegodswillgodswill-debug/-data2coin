@@ -97,6 +97,51 @@ Deno.serve(async (req: Request) => {
       return reply({ success: true, message: "Manual MoMo payment confirmation recorded. Supplier delivery has NOT started.", order: safeOrder(data) });
     }
 
+
+    if (action === "reconcile") {
+      const { data: order, error: readError } = await db.from("additional_bundle_orders")
+        .select("*").eq("id", orderId).maybeSingle();
+      if (readError || !order) return reply({ success: false, error: "Order not found." }, 404);
+      if (!["processing", "pending_provider", "manual_review"].includes(order.fulfillment_status)) {
+        return reply({ success: false, error: "This order is not awaiting supplier reconciliation.", order: safeOrder(order) }, 409);
+      }
+      const apiKey = (Deno.env.get("KINGFLEXY_COMMISSION_API_KEY") || "").trim();
+      if (!apiKey) return reply({ success: false, error: "Commission Services key is not configured. No supplier request was sent." }, 503);
+      const statusUrl = "https://api.kingflexygh.com/api/v2/bundles/orders/" + encodeURIComponent(order.supplier_reference);
+      let response: Response;
+      let raw = "";
+      try {
+        response = await fetch(statusUrl, {
+          method: "GET",
+          headers: { Authorization: apiKey, Accept: "application/json" },
+          signal: AbortSignal.timeout(15000),
+        });
+        raw = await response.text();
+      } catch (_error) {
+        return reply({ success: false, error: "Could not retrieve supplier status. The order remains unchanged; do not send another purchase." }, 502);
+      }
+      let payload: any;
+      try { payload = JSON.parse(raw); } catch { payload = { message: "Supplier returned a non-JSON response." }; }
+      if (!response.ok) {
+        return reply({ success: false, error: "Supplier status lookup returned HTTP " + response.status + ". The order remains unchanged.", supplier_reference: order.supplier_reference }, 502);
+      }
+      const status = String(payload?.data?.status || payload?.status || "").toLowerCase();
+      if (!status) return reply({ success: false, error: "Supplier response did not contain a recognised order status. The order remains unchanged.", supplier_reference: order.supplier_reference }, 502);
+      const terminalDelivered = status === "completed" || status === "delivered";
+      const terminalFailed = status === "failed" || status === "refunded";
+      const next = terminalDelivered ? "delivered" : terminalFailed ? "failed" : "pending_provider";
+      const { data: saved, error: saveError } = await db.from("additional_bundle_orders").update({
+        fulfillment_status: next,
+        provider_order_id: payload?.data?.order_id || payload?.order_id || order.provider_order_id,
+        provider_order_reference: order.supplier_reference,
+        provider_message: String(payload?.message || payload?.data?.message || ("Supplier status: " + status)).slice(0, 1000),
+        provider_response: { http_status: response.status, body: payload },
+        delivered_at: terminalDelivered ? (order.delivered_at || new Date().toISOString()) : null,
+      }).eq("id", orderId).select("*").maybeSingle();
+      if (saveError || !saved) return reply({ success: false, error: "Could not save supplier status. Do not send another purchase." }, 500);
+      return reply({ success: true, supplier_status: status, order: safeOrder(saved) });
+    }
+
     if (action === "fulfill") {
       const { data: order, error: readError } = await db.from("additional_bundle_orders")
         .select("*").eq("id", orderId).maybeSingle();
@@ -119,8 +164,8 @@ Deno.serve(async (req: Request) => {
       const apiKey = (Deno.env.get("KINGFLEXY_COMMISSION_API_KEY") || "").trim();
       if (!apiKey) {
         await db.from("additional_bundle_orders").update({
-          fulfillment_status: "manual_review",
-          provider_message: "Commission Services key is not configured for the isolated fulfilment function. No supplier request was sent.",
+          fulfillment_status: "not_started",
+          provider_message: "Commission Services key is not configured. No supplier request was sent; fulfilment can be attempted after server configuration is corrected.",
         }).eq("id", orderId).eq("fulfillment_status", "processing");
         return reply({ success: false, error: "Supplier key is not configured. No supplier purchase was sent." }, 503);
       }
@@ -193,7 +238,7 @@ Deno.serve(async (req: Request) => {
       return reply({ success: true, supplier_status: status, order: safeOrder(saved) });
     }
 
-    return reply({ success: false, error: "Unknown action. Use list, confirm_payment, or fulfill." }, 400);
+    return reply({ success: false, error: "Unknown action. Use list, confirm_payment, reconcile, or fulfill." }, 400);
   } catch (error) {
     console.error("additional-bundle-admin:", error);
     return reply({ success: false, error: "The additional bundle admin request could not be completed." }, 500);

@@ -175,6 +175,14 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 <label for="themeMode">Website appearance</label>
 <select id="themeMode"><option value="auto">Automatic — follow calendar and Ghana seasons</option><option value="standard">Standard Data2Coin</option><option value="christmas">Christmas</option><option value="new_year">New Year</option><option value="valentines">Valentine's Day</option><option value="easter">Easter</option><option value="rainy">Rainy season</option><option value="dry">Dry season</option><option value="summer">Summer</option><option value="winter">Winter</option></select>
 <button class="primary" type="button" onclick="saveThemeMode()">Save appearance</button><div id="themeMessage" class="message hidden" role="status"></div>
+<hr style="border-color:#414b38;margin:18px 0">
+<h3>Message to Customers</h3>
+<p class="small">Write an announcement here. When published, it appears on the Data2Coin home screen with the label “Data2Coin Admin”. You can edit it or hide it at any time.</p>
+<label for="announcementMessage">Your message</label>
+<textarea id="announcementMessage" maxlength="600" rows="4" placeholder="Write an update, service notice or message to all customers..." style="width:100%;padding:13px;margin:7px 0;border:1px solid #515b48;border-radius:9px;font:15px Arial;background:#10150f;color:#fff;resize:vertical"></textarea>
+<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="announcementActive" style="width:auto"> Publish on the home screen</label>
+<button class="primary" type="button" id="saveAnnouncementButton" onclick="saveAnnouncement()">Publish message</button>
+<div id="announcementMessageStatus" class="message hidden" role="status"></div>
 </div>
 
 <div class="card" id="billsRoom"><div class="toolbar"><div><h2>💡 Bills Room</h2><p class="small">Separate operations room for ECG, Ghana Water, DStv, GOtv and StarTimes. Data and Airtime remain in their existing order room.</p></div><button class="primary" type="button" onclick="runRefresh(this,refreshDashboard,'Refresh bills')">Refresh bills</button></div><div class="stats"><div class="stat"><span>Total bill orders</span><strong id="billTotal">0</strong></div><div class="stat"><span>Awaiting payment</span><strong id="billPending">0</strong></div><div class="stat"><span>Payment verified</span><strong id="billPaid">0</strong></div><div class="stat"><span>Delivered</span><strong id="billDelivered">0</strong></div><div class="stat"><span>Needs attention</span><strong id="billAttention">0</strong></div><div class="stat"><span>Delivered sales</span><strong id="billSales">GH₵ 0.00</strong></div><div class="stat"><span>Supplier bill value</span><strong id="billCost">GH₵ 0.00</strong></div><div class="stat"><span>Gross markup</span><strong id="billMarkup">GH₵ 0.00</strong></div></div><div class="filters"><input id="searchBills" placeholder="Search account, payer or reference" oninput="renderBillsRoom()"><select id="billStatusFilter" onchange="renderBillsRoom()"><option value="">All bill statuses</option><option value="pending">Awaiting payment</option><option value="paid">Paid</option><option value="delivered">Delivered</option><option value="pending_provider">Supplier processing</option><option value="manual_review">Manual review</option><option value="refund_required">Refund required</option><option value="failed">Failed</option></select></div><div id="billsList"><p class="small">Sign in to load bills.</p></div></div>
@@ -342,7 +350,7 @@ function showAdminPage(id){
  });
 }
 
-async function openDashboard(){document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");setupAdminNavigation();await Promise.allSettled([refreshDashboard(),refreshKingflexyWallet(),loadMarketplace(),loadAdsAdmin(),loadThemeMode(),loadAiControl()]);if(aiControlEnabled)await runAiMonitor()}
+async function openDashboard(){document.getElementById("loginSection").classList.add("hidden");document.getElementById("dashboard").classList.remove("hidden");setupAdminNavigation();await Promise.allSettled([refreshDashboard(),refreshKingflexyWallet(),loadMarketplace(),loadAdsAdmin(),loadThemeMode(),loadAnnouncement(),loadAiControl()]);if(aiControlEnabled)await runAiMonitor()}
 
 
 let aiControlEnabled=false,aiMonitorBusy=false;
@@ -573,6 +581,25 @@ document.getElementById("adForm")?.addEventListener("submit",async event=>{
  }catch(error){adMessage(error.message||"Could not save advert.")}finally{save.disabled=false}
 });
 async function loadThemeMode(){const {data,error}=await db.from("data2coin_site_settings").select("theme_mode").eq("id",1).maybeSingle();if(error){showMessage("themeMessage","Could not load theme setting: "+error.message);return}document.getElementById("themeMode").value=data?.theme_mode||"auto"}
+async function loadAnnouncement(){
+ const {data,error}=await db.from("data2coin_site_settings").select("announcement_message,announcement_active").eq("id",1).maybeSingle();
+ if(error){showMessage("announcementMessageStatus","Could not load announcement: "+error.message);return}
+ document.getElementById("announcementMessage").value=data?.announcement_message||"";
+ document.getElementById("announcementActive").checked=!!data?.announcement_active;
+}
+async function saveAnnouncement(){
+ const message=document.getElementById("announcementMessage").value.trim();
+ const active=document.getElementById("announcementActive").checked;
+ if(active&&!message){showMessage("announcementMessageStatus","Write a message before publishing.");return}
+ const button=document.getElementById("saveAnnouncementButton");button.disabled=true;
+ try{
+  const user=(await db.auth.getUser()).data.user;
+  const {error}=await db.from("data2coin_site_settings").upsert({id:1,announcement_message:message,announcement_active:active,announcement_updated_at:new Date().toISOString(),announcement_updated_by:user?.id||null,updated_at:new Date().toISOString(),updated_by:user?.id||null},{onConflict:"id"});
+  if(error)throw error;
+  showMessage("announcementMessageStatus",active?"Your message is now published on the Data2Coin home screen.":"Your announcement is saved and hidden from customers.");
+ }catch(error){showMessage("announcementMessageStatus","Could not save announcement: "+(error.message||"Please try again."))}
+ finally{button.disabled=false}
+}
 async function saveThemeMode(){const mode=document.getElementById("themeMode").value;const user=(await db.auth.getUser()).data.user;const {error}=await db.from("data2coin_site_settings").upsert({id:1,theme_mode:mode,updated_at:new Date().toISOString(),updated_by:user?.id||null},{onConflict:"id"});if(error){showMessage("themeMessage","Could not save theme: "+error.message);return}showMessage("themeMessage",mode==="auto"?"Automatic seasonal mode is on. Data2Coin will follow Ghana's calendar and change themes by itself.":"Manual theme saved. Choose Automatic whenever you want the app to follow the calendar again.")}
 
 function extractKingflexyBalance(value, depth=0){

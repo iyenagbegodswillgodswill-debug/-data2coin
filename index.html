@@ -1161,7 +1161,14 @@ function openDataCheckout(pkg, packageName, displayedPrice, network) {
       order.textContent = "Order ID: " + data.order_id + " · This test order is saved in the admin dashboard.";
       form.append(title,test,details,instructions,customerCopy,copy,order);
     } catch (err) {
-      feedback.textContent = err.message || "Checkout could not be created.";
+      const message = String(err?.message || "");
+      if (message.toLowerCase().includes("failed to send a request to the edge function") ||
+          message.toLowerCase().includes("failed to fetch") ||
+          message.toLowerCase().includes("networkerror")) {
+        feedback.textContent = "We could not receive the checkout response. Your order may already have been saved. Do not send money and do not retry yet. Please check with Data2Coin support using your buyer and recipient numbers.";
+      } else {
+        feedback.textContent = message || "Checkout could not be created.";
+      }
       submit.disabled = false;
       submit.textContent = "Try again";
     }

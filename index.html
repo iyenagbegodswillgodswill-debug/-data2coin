@@ -832,7 +832,7 @@ body.theme-winter .card,body.theme-winter .data-card,body.theme-winter .kingflex
         </select>
         <label for="airtimeAmount">Airtime amount (GH₵)</label>
         <input id="airtimeAmount" type="number" min="1" max="500" step="1" placeholder="e.g. 10" required>
-        <p class="small">These are airtime credit amounts, not supplier wholesale prices. Data2Coin adds its 5% markup to show your final customer price:</p>
+        <p class="small">Choose the airtime amount you want the recipient to receive.</p>
         <div id="airtimeQuickAmounts" class="airtime-quick-amounts" aria-label="Popular airtime amounts"></div>
         <p class="small" id="airtimeQuote">Enter an amount to see your total before payment.</p>
         <label for="airtimeWho">Who is receiving the airtime?</label>
@@ -846,7 +846,7 @@ body.theme-winter .card,body.theme-winter .data-card,body.theme-winter .kingflex
         <label for="airtimePayer">MoMo number paying</label>
         <input id="airtimePayer" type="tel" inputmode="tel" autocomplete="tel" placeholder="024 123 4567" required>
         <button class="primary" id="airtimePayButton" type="submit">Continue to Mobile Money</button>
-        <p class="small">The displayed total includes Data2Coin's 5% markup. Your selected amount is the airtime credit the recipient should receive. Airtime is sent only after payment is verified.</p>
+        <p class="small">Airtime will be sent to the recipient after payment is verified.</p>
         <div id="airtimeFeedback" class="status-message" role="status" aria-live="polite"></div>
       </form>
       <div class="notice"><p>Never share your MoMo PIN or enter it on this website. Approve the payment prompt on your phone only.</p></div>
@@ -963,7 +963,7 @@ function updateAirtimeQuote() {
     quote.textContent="Enter an amount from GH₵1 to GH₵500.";return;
   }
   const total=Math.round((amount*1.05+Number.EPSILON)*100)/100; // 5% markup; payment fee is accounted separately.
-  quote.textContent="Customer receives GH₵"+amount.toFixed(2)+" airtime · Total to pay: "+money(total);
+  quote.textContent="Airtime credit: GH₵"+amount.toFixed(2)+" · Total to pay: "+money(total);
 }
 
 async function submitAirtimePurchase(event) {

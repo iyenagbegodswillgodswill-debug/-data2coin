@@ -1172,6 +1172,7 @@ async function loadKingflexyPackages() {
       const statusCode = data?.provider_status ? " (supplier status " + data.provider_status + ")" : "";
       throw new Error(String(data?.error || "No " + network + " packages are available right now.") + statusCode);
     }
+    if ((document.getElementById("dataNetwork")?.value || "MTN") !== network) return;
     const packages = data?.result?.data?.packages || data?.data?.packages || data?.packages || [];
     if (!Array.isArray(packages) || packages.length === 0) {
       throw new Error("KiNG FLEXY returned no " + network + " data bundles.");

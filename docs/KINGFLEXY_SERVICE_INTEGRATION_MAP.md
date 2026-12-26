@@ -14,7 +14,6 @@ This document records the currently published KiNG FLEXY developer capabilities 
 | Airtime | POST `/airtime/purchase`; GET `/airtime/orders/{reference}` | `KINGFLEXY_COMMISSION_API_KEY` | Manual MoMo checkout exists; supplier fulfilment and status path require end-to-end verification |
 | Utility bills | GET `/utilities/billers`; GET `/utilities/lookup`; POST `/utilities/pay`; GET `/utilities/orders/{reference}` | `KINGFLEXY_COMMISSION_API_KEY` | Biller catalogue and account lookup functions exist; checkout exists but fulfilment path and end-to-end readiness remain gated |
 | Results checker vouchers | GET `/resultschecker/types`; POST `/resultschecker/purchase`; GET `/resultschecker/orders/{reference}` | `KINGFLEXY_API_KEY` (`kf_live_`) | Not yet integrated |
-| MTN AFA registration | POST `/afa/register`; GET `/afa/orders/{reference}` | `KINGFLEXY_API_KEY` (`kf_live_`) | Not yet integrated; handle Ghana Card data as highly sensitive and keep it out of logs |
 | SMS | POST `/sms/send`; GET `/sms/senders`; GET `/sms/messages/{id}`; GET `/sms/balance` | Separate `kf_sms_live_` key | Not integrated; account key not yet confirmed/configured |
 | Shared USSD | KiNG FLEXY shared shortcode `*713*9939#` | Supplier dashboard feature | Supplier-hosted channel, not a Data2Coin API endpoint |
 | Branded USSD | Activate under KiNG FLEXY Dashboard > Shop > USSD | Supplier dashboard feature | Requires activation by the shop owner; not an API integration |
@@ -46,11 +45,10 @@ Base URL: `https://api.kingflexygh.com/api/v2`. KiNG FLEXY documentation says ke
 
 ## Implementation order
 
-1. Reconcile existing paid/refund-required history and restore the admin order feed without deleting financial records.
+1. Resolve the outstanding paid/refund-required order `D2C-NCFBY`; the admin order feed repair is deployed as v15 and its source is synced to GitHub.
 2. Align existing data, airtime, and utility order/payment/fulfilment/status handling and verify the live MoMo workflow.
 3. Add Standard Bundles and Special Bundles catalogue + checkout using `pack_id` and Commission Services credential.
 4. Add Results Checker catalogue + checkout + secure voucher delivery/retrieval.
-5. Add MTN AFA registration with explicit customer consent, protected Ghana Card handling, and manual payment approval.
 6. Add SMS only after the separate SMS live credential, sender ID and credit balance are confirmed; require explicit approval for paid sends.
 7. Add branded USSD after account activation. Mashup remains available through supplier USSD unless KiNG FLEXY publishes a supported API.
 8. Run controlled end-to-end tests while sales remain paused; only then consider enabling each service.
@@ -62,6 +60,5 @@ Base URL: `https://api.kingflexygh.com/api/v2`. KiNG FLEXY documentation says ke
 - Airtime: https://kingflexygh.com/developers/airtime
 - Utility Bills: https://kingflexygh.com/developers/utility-bills
 - Results Checker: https://kingflexygh.com/developers/results-checker
-- MTN AFA: https://kingflexygh.com/developers/afa-registration
 - SMS: https://kingflexygh.com/developers/sms
 - USSD: https://kingflexygh.com/developers/ussd

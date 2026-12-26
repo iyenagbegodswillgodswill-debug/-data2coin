@@ -801,8 +801,14 @@ body.theme-winter .card,body.theme-winter .data-card,body.theme-winter .kingflex
 
     <section class="page" id="data">
       <div class="section-intro">
-        <h1>Buy MTN Data</h1>
-        <p>Choose from the live MTN packages currently supplied to Data2Coin.</p>
+        <h1>Buy Data</h1>
+        <p>Choose your network first. Data2Coin will show packages for that network only.</p>
+        <label for="dataNetwork">Choose recipient network</label>
+        <select id="dataNetwork" aria-label="Choose data network">
+          <option value="MTN">MTN</option>
+          <option value="TELECEL">Telecel</option>
+          <option value="AT">AT (AirtelTigo)</option>
+        </select>
       </div>
       <div id="kingflexyStatus" class="status-message" role="status" aria-live="polite">Loading live MTN packages...</div>
       <div id="kingflexyPackages"></div>
@@ -968,38 +974,34 @@ async function submitAirtimePurchase(event) {
   const amount=Number(document.getElementById("airtimeAmount").value);
   const payer=normalizeGhPhone(document.getElementById("airtimePayer").value);
   const recipient=document.getElementById("airtimeWho").value==="self"?payer:normalizeGhPhone(document.getElementById("airtimeRecipient").value);
-  const paymentProvider=document.getElementById("airtimePayerProvider").value;
-  if(!Number.isFinite(amount)||amount<1||amount>500||!Number.isInteger(amount)){
-    feedback.textContent="Enter an airtime amount from GH₵1 to GH₵500 in whole cedis.";return;
-  }
-  if(!isValidGhMobile(recipient)||!isValidGhMobile(payer)){
-    feedback.textContent="Enter valid Ghana mobile numbers (examples: 0241234567, 0551234567, 0591234567).";return;
-  }
-  button.disabled=true;button.textContent="Preparing secure payment...";
-  feedback.textContent="Preparing your airtime payment. No supplier order is sent until payment is verified.";
+  if(!isValidGhMobile(recipient)||!isValidGhMobile(payer)){feedback.textContent="Enter valid Ghana mobile numbers for the buyer and recipient.";return;}
+  if(!Number.isInteger(amount)||amount<1||amount>500){feedback.textContent="Enter an airtime amount from GH₵1 to GH₵500.";return;}
+  button.disabled=true;button.textContent="Creating checkout...";
+  feedback.textContent="Saving your "+network+" airtime checkout. No supplier purchase or payment request will be sent in test mode.";
   try{
     const {data,error}=await supabaseClient.functions.invoke("start-live-airtime-payment",{
-      body:{network,amount_ghs:amount,recipient_phone:recipient,payment_phone:payer,payment_provider:paymentProvider}
+      body:{network,amount_ghs:amount,recipient_phone:recipient,payment_phone:payer}
     });
     if(error){
-      let reason=data?.error||error.message||"Could not start payment.";
+      let reason=data?.error||error.message||"Could not create airtime checkout.";
       try{const response=error.context?.clone?error.context.clone():error.context;if(response?.json){const details=await response.json();reason=details?.error||details?.message||reason}}catch(_){}
       throw new Error(reason);
     }
-    if(!data?.success||!data.order_id||!data.tracking_token)throw new Error(data?.error||"Payment could not be started.");
-    button.style.display="none";
-    for(const id of ["airtimeNetwork","airtimeAmount","airtimeRecipient","airtimeWho","airtimePayer","airtimePayerProvider"])document.getElementById(id).disabled=true;
-    const waitBox=document.createElement("div");waitBox.className="checkout-wait";
-    waitBox.textContent="Payment request sent to "+payer+". "+(data.display_text||"Approve the selected Mobile Money prompt on that phone.")+" Do not enter your PIN on this website.";
-    feedback.replaceChildren(waitBox);
-    checkAirtimeUntilFinished(data.order_id,data.tracking_token,waitBox);
-  }catch(err){
-    feedback.textContent=err.message||"Payment could not be started.";
-    button.disabled=false;button.textContent="Try Mobile Money Again";
-  }
+    if(!data?.success||!data.order_id||!data.tracking_token||!data.payment_reference)throw new Error(data?.error||"Airtime checkout could not be created.");
+    form.replaceChildren();
+    const title=document.createElement("h2");title.textContent=data.network+" airtime checkout";
+    const warning=document.createElement("div");warning.className="checkout-wait";warning.textContent="TEST MODE — do not send money. Payment verification and airtime delivery are still disabled.";
+    const details=document.createElement("div");details.className="order-box";
+    [["Network",data.network],["Airtime credit",money(data.airtime_amount_ghs)],["Total customer price",money(data.amount_ghs)],["Buyer / payer",data.payer_phone],["Recipient",data.recipient_phone],["MoMo account name",data.receiving_account_name],["MoMo receiving number",data.receiving_account_number],["Payment reference",data.payment_reference]].forEach(([label,value])=>{
+      const row=document.createElement("p");row.style.margin="8px 0";const strong=document.createElement("strong");strong.textContent=label+": ";const span=document.createElement("span");span.textContent=String(value??"");row.append(strong,span);details.appendChild(row);
+    });
+    const copy=document.createElement("button");copy.type="button";copy.className="secondary";copy.textContent="Copy payment reference";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(data.payment_reference);copy.textContent="Reference copied"}catch(_){copy.textContent=data.payment_reference}});
+    const order=document.createElement("p");order.className="small";order.style.marginTop="12px";order.textContent="Order ID: "+data.order_id+" · Saved in the Data2Coin order records.";
+    form.append(title,warning,details,copy,order);
+  }catch(err){feedback.textContent=err.message||"Airtime checkout could not be created.";button.disabled=false;button.textContent="Try again";}
 }
 
-function openDataCheckout(pkg, packageName, displayedPrice) {
+function openDataCheckout(pkg, packageName, displayedPrice, network) {
   const host = document.getElementById("dataCheckout");
   host.replaceChildren();
 
@@ -1023,7 +1025,7 @@ function openDataCheckout(pkg, packageName, displayedPrice) {
   payer.required = true;
 
   const recipientLabel = document.createElement("label");
-  recipientLabel.textContent = "Recipient's MTN number (the person receiving data)";
+  recipientLabel.textContent = "Recipient's " + network + " number (the person receiving data)";
   const recipient = document.createElement("input");
   recipient.type = "tel";
   recipient.inputMode = "tel";
@@ -1074,6 +1076,7 @@ function openDataCheckout(pkg, packageName, displayedPrice) {
     try {
       const {data, error} = await supabaseClient.functions.invoke("start-live-data-payment", {
         body: {
+          network,
           volume_gb: Number(pkg.volume_gb),
           recipient_phone: recipientPhone,
           payment_phone: paymentPhone
@@ -1107,6 +1110,7 @@ function openDataCheckout(pkg, packageName, displayedPrice) {
         ["MoMo receiving number", data.receiving_account_number],
         ["Amount", money(data.amount_ghs)],
         ["Buyer / payer number", data.payer_phone],
+        ["Network", data.network || network],
         ["Data recipient number", data.recipient_phone],
         ["Payment reference", data.payment_reference],
         ["Order status", "Awaiting payment (test only)"]
@@ -1149,13 +1153,14 @@ async function loadKingflexyPackages() {
   const status = document.getElementById("kingflexyStatus");
   const box = document.getElementById("kingflexyPackages");
   if (!status || !box) return;
-  if (box.dataset.loaded === "yes") return;
+  const network = document.getElementById("dataNetwork")?.value || "MTN";
+  if (box.dataset.loadedNetwork === network) return;
 
-  status.textContent = "Checking live MTN packages...";
+  status.textContent = "Checking live " + network + " packages...";
   box.replaceChildren();
 
   try {
-    const {data, error} = await supabaseClient.functions.invoke("kingflexy-packages", {method:"GET"});
+    const {data, error} = await supabaseClient.functions.invoke("kingflexy-packages?network=" + encodeURIComponent(network), {method:"GET"});
     if (error) {
       const response = error?.context?.clone ? error.context.clone() : error?.context;
       let details = null;
@@ -1165,11 +1170,11 @@ async function loadKingflexyPackages() {
 
     if (data?.success === false) {
       const statusCode = data?.provider_status ? " (supplier status " + data.provider_status + ")" : "";
-      throw new Error(String(data?.error || "No MTN packages are available right now.") + statusCode);
+      throw new Error(String(data?.error || "No " + network + " packages are available right now.") + statusCode);
     }
     const packages = data?.result?.data?.packages || data?.data?.packages || data?.packages || [];
     if (!Array.isArray(packages) || packages.length === 0) {
-      throw new Error("KiNG FLEXY returned no available MTN data bundles.");
+      throw new Error("KiNG FLEXY returned no " + network + " data bundles.");
     }
 
     const validPackages = packages.filter(pkg => Number(pkg.volume_gb) > 0 &&
@@ -1177,7 +1182,7 @@ async function loadKingflexyPackages() {
 
     if (!validPackages.length) throw new Error("The supplier did not return packages with valid prices.");
 
-    status.textContent = "Live MTN packages. Prices are checked again before payment.";
+    status.textContent = "Live " + network + " packages. Prices are checked again before checkout.";
     validPackages.forEach(pkg => {
       const packageName = String(pkg.size || pkg.bundle_size || pkg.name || (pkg.volume_gb + " GB"));
       const supplierCost = Number(pkg.price ?? pkg.price_ghs ?? pkg.cost ?? pkg.amount);
@@ -1197,28 +1202,28 @@ async function loadKingflexyPackages() {
 
       const badge = document.createElement("span");
       badge.className = "badge";
-      badge.textContent = "MTN · Live price";
+      badge.textContent = network + " · Live price";
 
       const choose = document.createElement("button");
       choose.type = "button";
       choose.className = "primary";
       choose.textContent = "Choose bundle";
-      choose.addEventListener("click", () => openDataCheckout(pkg, packageName, money(retail)));
+      choose.addEventListener("click", () => openDataCheckout(pkg, packageName, money(retail), network));
 
       card.append(row, badge, choose);
       box.appendChild(card);
     });
-    box.dataset.loaded = "yes";
+    box.dataset.loadedNetwork = network;
   } catch (error) {
-    console.error("MTN package loading:", error);
+    console.error(network + " package loading:", error);
     const reason = String(error?.message || "The supplier catalogue is temporarily unavailable.").slice(0, 220);
-    status.textContent = "MTN data bundles: " + reason + " No guessed prices are being shown.";
+    status.textContent = network + " data bundles: " + reason + " No guessed prices are being shown.";
     const retry = document.createElement("button");
     retry.type = "button";
     retry.className = "secondary";
     retry.textContent = "Try again";
     retry.addEventListener("click", () => {
-      box.dataset.loaded = "";
+      box.dataset.loadedNetwork = "";
       loadKingflexyPackages();
     });
     box.appendChild(retry);
@@ -1227,6 +1232,7 @@ async function loadKingflexyPackages() {
 
 document.addEventListener("DOMContentLoaded", () => {
   loadKingflexyPackages();
+  document.getElementById("dataNetwork")?.addEventListener("change",()=>{const box=document.getElementById("kingflexyPackages");if(box)box.dataset.loadedNetwork="";document.getElementById("dataCheckout")?.replaceChildren();loadKingflexyPackages();});
   document.getElementById("airtimeCheckoutForm")?.addEventListener("submit", submitAirtimePurchase);
   document.getElementById("airtimeAmount")?.addEventListener("input", updateAirtimeQuote);
   renderAirtimeQuickAmounts();

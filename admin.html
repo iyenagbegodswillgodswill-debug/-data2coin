@@ -177,6 +177,7 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 <div class="toolbar"><h2>Direct Purchase Orders</h2>
 <div class="card">
 <div class="toolbar"><h2>Direct Purchase Orders</h2><span class="small" id="lastUpdated">Not loaded yet</span></div>
+<div class="card" id="paymentApprovalQueue"><h2>Payment Approval Queue</h2><p class="small">Pending customer payments appear here first. Check the actual MTN MoMo receipt before approving. Supplier fulfilment stays blocked while the business safety pause is active.</p><div id="paymentApprovalsList"><p class="small">Sign in to load pending payments.</p></div></div>
 <div class="filters">
 <input id="searchOrders" placeholder="Search phone or payment reference" oninput="renderOrders()">
 <select id="statusFilter" onchange="renderOrders()"><option value="">All payment & delivery statuses</option><option value="pending">Awaiting payment</option><option value="paid">Paid</option><option value="delivered">Delivered</option><option value="pending_provider">Supplier processing</option><option value="manual_review">Manual review</option><option value="refund_required">Refund required</option><option value="rejected">Rejected payment</option><option value="failed">Failed payment</option></select>
@@ -559,7 +560,7 @@ async function refreshDashboard(){
  document.getElementById("netProfit").textContent=money(s.estimated_net_profit_ghs);
  document.getElementById("paymentFees").textContent=money(s.delivered_payment_fees_ghs);
  currentOrders=Array.isArray(data.orders)?data.orders:[];legacyOrders=Array.isArray(data.legacy_orders)?data.legacy_orders:[];currentMomoNotifications=Array.isArray(data.momo_notifications)?data.momo_notifications:[];
- renderBillsRoom();renderMomoNotifications();renderOrders();renderAttention();renderLegacy();
+ renderBillsRoom();renderMomoNotifications();renderPaymentApprovals();renderOrders();renderAttention();renderLegacy();
  document.getElementById("lastUpdated").textContent="Updated "+new Date().toLocaleTimeString();
  showMessage("dashboardMessage","Dashboard updated. Confirm MoMo yourself before using CONFIRM PAYMENT & SEND ORDER. Supplier delivery is only recorded after KiNG FLEXY confirms it.");
 }
@@ -610,6 +611,25 @@ async function checkSupplierStatus(order){
   showMessage("dashboardMessage",data.message||"Supplier status checked.");
   await refreshDashboard();
  }catch(e){showMessage("dashboardMessage",e.message||"Could not check supplier status.");}
+}
+function renderPaymentApprovals(){
+ const root=document.getElementById("paymentApprovalsList");if(!root)return;root.replaceChildren();
+ const rows=currentOrders.filter(o=>o.payment_status==="pending"&&o.fulfillment_status==="not_started");
+ if(!rows.length){add(root,"p","No orders are currently waiting for manual payment confirmation.","small");return}
+ rows.forEach(o=>{
+  const card=document.createElement("article");card.className="item";
+  add(card,"h3",(o.package_size||"Customer order")+" · "+money(o.retail_price_ghs));
+  add(card,"span","AWAITING YOUR MoMo CONFIRMATION",badgeClass("pending"));
+  add(card,"p","Recipient: "+(o.recipient_phone||"—")+" · Payer: "+(o.payer_phone||"—"));
+  add(card,"p","Customer reference: "+(o.customer_reference||"—"));
+  add(card,"p","Payment reference: "+(o.payment_reference||"—"));
+  add(card,"p","Order ID: "+o.id,"small");
+  const send=document.createElement("button");send.className="primary";send.type="button";send.textContent="CONFIRM PAYMENT & SEND ORDER";
+  send.disabled=true;send.title="Supplier fulfilment is blocked while the Data2Coin sales safety pause is active.";
+  card.appendChild(send);
+  add(card,"p","Temporarily locked: resolve the outstanding paid/refund records and clear the safety pause before supplier fulfilment can be approved.","small");
+  root.appendChild(card);
+ });
 }
 function renderOrders(){
  const root=document.getElementById("ordersList");root.replaceChildren();

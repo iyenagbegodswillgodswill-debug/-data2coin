@@ -1014,8 +1014,7 @@ async function submitAirtimePurchase(event) {
     });
     const copy=document.createElement("button");copy.type="button";copy.className="secondary";copy.textContent="Copy payment reference";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(data.payment_reference);copy.textContent="Reference copied"}catch(_){copy.textContent=data.payment_reference}});
     const order=document.createElement("p");order.className="small";order.style.marginTop="12px";order.textContent="Keep your customer reference "+data.customer_reference+" to check your order.";
-    const tracking=document.createElement("a");tracking.href="track.html?token="+encodeURIComponent(data.tracking_token);tracking.textContent="Track this airtime order";tracking.className="secondary";tracking.style.display="inline-block";tracking.style.marginTop="10px";
-    form.append(title,warning,details,copy,order,tracking);
+    form.append(title,warning,details,copy,order);
   }catch(err){const reason=String(err?.message||"");feedback.textContent=/safety|paused|reconciliation|temporarily unavailable/i.test(reason)?"Airtime orders are temporarily unavailable. No payment has been requested. Please try again later.":reason||"Airtime checkout could not be created. No payment has been requested.";button.disabled=false;button.textContent="Try again";}
 }
 
@@ -1164,13 +1163,7 @@ function openDataCheckout(pkg, packageName, displayedPrice, network) {
       order.className = "small";
       order.style.marginTop = "12px";
       order.textContent = "Order ID: " + data.order_id + " · Your order is saved. Delivery begins after payment verification.";
-      const tracking = document.createElement("a");
-      tracking.href = "track.html?token=" + encodeURIComponent(data.tracking_token);
-      tracking.textContent = "Track this data order";
-      tracking.className = "secondary";
-      tracking.style.display = "inline-block";
-      tracking.style.marginTop = "10px";
-      form.append(title,paymentNotice,details,instructions,customerCopy,copy,order,tracking);
+      form.append(title,paymentNotice,details,instructions,customerCopy,copy,order);
     } catch (err) {
       const message = String(err?.message || "");
       if (message.toLowerCase().includes("failed to send a request to the edge function") ||
@@ -1422,8 +1415,7 @@ function selectBillProvider(biller){utilityBiller.value=biller;document.querySel
   [["Service",o.biller_label],["Bill account",o.account_number],["Bill amount",money(o.face_value_ghs)],["Total to pay",money(o.retail_price_ghs)],["Your MoMo number",o.payer_phone],["Customer reference",o.customer_reference],["MoMo account name",data.receiving_account_name],["MoMo receiving number",data.receiving_account_number],["Payment reference",o.payment_reference]].forEach(([label,value])=>{const p=document.createElement("p");p.style.margin="8px 0";const b=document.createElement("strong");b.textContent=label+": ";const s=document.createElement("span");s.textContent=String(value??"");p.append(b,s);details.appendChild(p)});
   const customerCopy=document.createElement("button");customerCopy.type="button";customerCopy.className="secondary";customerCopy.textContent="Copy customer reference";customerCopy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(o.customer_reference);customerCopy.textContent="Customer reference copied"}catch(_){customerCopy.textContent=o.customer_reference}});const copy=document.createElement("button");copy.type="button";copy.className="secondary";copy.textContent="Copy payment reference";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(o.payment_reference);copy.textContent="Reference copied"}catch(_){copy.textContent=o.payment_reference}});
   const status=document.createElement("p");status.className="small";status.style.marginTop="10px";status.textContent="Payment status: pending verification. Do not pay again if you have already sent the money. Order ID: "+o.id;
-  const tracking=document.createElement("a");tracking.href="track.html?token="+encodeURIComponent(o.tracking_token);tracking.textContent="Track this bill payment";tracking.className="secondary";tracking.style.display="inline-block";tracking.style.marginTop="10px";
-  utilityCheckoutFeedback.append(title,note,details,customerCopy,copy,status,tracking);
+  utilityCheckoutFeedback.append(title,note,details,customerCopy,copy,status);
  }catch(x){utilityCheckoutFeedback.className="status-message";utilityCheckoutFeedback.textContent=x.message||"Bill checkout could not be prepared."}
  finally{utilityCheckoutButton.disabled=false;utilityCheckoutButton.textContent="Continue to MoMo payment"}
 }</script>

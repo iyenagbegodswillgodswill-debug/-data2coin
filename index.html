@@ -807,7 +807,7 @@ body.theme-winter .card,body.theme-winter .data-card,body.theme-winter .kingflex
       <div id="kingflexyStatus" class="status-message" role="status" aria-live="polite">Loading live MTN packages...</div>
       <div id="kingflexyPackages"></div>
       <div id="dataCheckout"></div>
-      <div class="notice"><p>Data is sent only after the Mobile Money payment has been verified. The recipient number and payer number can be different.</p></div>
+      <div class="notice"><p>Enter both the buyer’s MoMo number and the recipient’s MTN number. If buying for yourself, use the same number in both boxes. If buying for someone else, use your own number as buyer and their number as recipient. Checkout is currently in test mode; do not transfer money yet.</p></div>
     </section>
 
     <section class="page" id="airtime">
@@ -880,39 +880,6 @@ function money(value) {
 
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-async function checkPurchaseUntilFinished(orderId, trackingToken, statusBox) {
-  for (let attempt = 0; attempt < 12; attempt++) {
-    await sleep(5000);
-    try {
-      const result = await supabaseClient.functions.invoke("get-live-data-order", {
-        body: {order_id: orderId, tracking_token: trackingToken}
-      });
-      if (result.error || !result.data?.success) continue;
-      const order = result.data.order || {};
-      if (order.fulfillment_status === "delivered") {
-        statusBox.className = "checkout-success";
-        statusBox.textContent = "Payment confirmed. Your MTN data has been delivered successfully.";
-        return;
-      }
-      if (order.fulfillment_status === "manual_review") {
-        statusBox.className = "checkout-wait";
-        statusBox.textContent = "Your payment was received, but delivery needs a support review. Please do not pay again.";
-        return;
-      }
-      if (["failed","rejected"].includes(order.payment_status)) {
-        statusBox.className = "checkout-wait";
-        statusBox.textContent = order.payment_status === "rejected" ? "Payment rejected. No data was sent. You can try again." : "Payment failed. No data was sent. You can try again.";
-        return;
-      }
-      if (order.payment_status === "paid") {
-        statusBox.textContent = "Payment confirmed. Your data is being processed. Please keep this page open.";
-      }
-    } catch (_) {}
-  }
-  statusBox.className = "checkout-wait";
-  statusBox.textContent = "We are still waiting for the final confirmation. Please do not pay again; keep this page open a little longer.";
 }
 
 async function checkAirtimeUntilFinished(orderId, trackingToken, statusBox) {
@@ -1037,29 +1004,10 @@ function openDataCheckout(pkg, packageName, displayedPrice) {
   heading.textContent = "Complete your purchase";
   const selected = document.createElement("p");
   selected.style.margin = "8px 0 14px";
-  selected.textContent = packageName + " · " + displayedPrice;
-
-  const whoLabel=document.createElement("label");whoLabel.textContent="Who is receiving the data?";
-  const who=document.createElement("select");who.innerHTML='<option value="self">Buy for myself</option><option value="other">Buy for someone else</option>';
-  const recipientWrap=document.createElement("div");
-  const recipientLabel = document.createElement("label");
-  recipientLabel.textContent = "Recipient MTN number";
-  const recipient = document.createElement("input");
-  recipient.type = "tel";
-  recipient.inputMode = "tel";
-  recipient.autocomplete = "tel";
-  recipient.placeholder = "024 123 4567";
-  recipient.required = false;
-  recipientWrap.hidden=true;recipientWrap.append(recipientLabel,recipient);
-  who.addEventListener("change",()=>{const other=who.value==="other";recipientWrap.hidden=!other;recipient.required=other;});
+  selected.textContent = packageName + " · Displayed price " + displayedPrice;
 
   const payerLabel = document.createElement("label");
-  payerLabel.textContent = "MoMo number paying";
-  const payerProviderLabel = document.createElement("label");
-  payerProviderLabel.textContent = "Payment wallet network";
-  const payerProvider = document.createElement("select");
-  payerProvider.innerHTML = '<option value="mtn">MTN MoMo</option><option value="vod">Telecel Cash</option><option value="atl">AirtelTigo Money</option>';
-
+  payerLabel.textContent = "Buyer's MoMo number (the person sending money)";
   const payer = document.createElement("input");
   payer.type = "tel";
   payer.inputMode = "tel";
@@ -1067,31 +1015,44 @@ function openDataCheckout(pkg, packageName, displayedPrice) {
   payer.placeholder = "024 123 4567";
   payer.required = true;
 
+  const recipientLabel = document.createElement("label");
+  recipientLabel.textContent = "Recipient's MTN number (the person receiving data)";
+  const recipient = document.createElement("input");
+  recipient.type = "tel";
+  recipient.inputMode = "tel";
+  recipient.autocomplete = "tel";
+  recipient.placeholder = "024 123 4567";
+  recipient.required = true;
+
+  const sameHint = document.createElement("p");
+  sameHint.className = "small";
+  sameHint.textContent = "Buying for yourself? Enter the same number in both boxes. Buying for someone else? Put your own MoMo number as the buyer and their number as the recipient.";
+
   const submit = document.createElement("button");
   submit.type = "submit";
   submit.className = "primary";
-  submit.textContent = "Continue to Mobile Money";
+  submit.textContent = "Continue to MoMo details";
 
   const note = document.createElement("p");
   note.className = "small";
   note.style.marginTop = "12px";
-  note.textContent = "You will receive a payment prompt on the MoMo number above. Approve it on your phone. Data is not sent before payment is verified.";
+  note.textContent = "Data is delivered only to the recipient number after payment is verified.";
 
   const feedback = document.createElement("div");
   feedback.className = "status-message";
   feedback.setAttribute("role","status");
   feedback.setAttribute("aria-live","polite");
 
-  form.append(heading, selected, whoLabel, who, recipientWrap, payerProviderLabel, payerProvider, payerLabel, payer, submit, note, feedback);
+  form.append(heading, selected, payerLabel, payer, recipientLabel, recipient, sameHint, submit, note, feedback);
   host.appendChild(form);
   form.scrollIntoView({behavior:"smooth",block:"center"});
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const paymentPhone = normalizeGhPhone(payer.value);
-    const recipientPhone = who.value==="self" ? paymentPhone : normalizeGhPhone(recipient.value);
-    if (!/^0\d{9}$/.test(recipientPhone) || !/^0\d{9}$/.test(paymentPhone)) {
-      feedback.textContent = "Please enter valid Ghana phone numbers (for example, 0241234567).";
+    const recipientPhone = normalizeGhPhone(recipient.value);
+    if (!/^0\\d{9}$/.test(recipientPhone) || !/^0\\d{9}$/.test(paymentPhone)) {
+      feedback.textContent = "Enter valid Ghana phone numbers in both boxes (for example, 0241234567).";
       return;
     }
     if (!Number.isFinite(Number(pkg.volume_gb)) || Number(pkg.volume_gb) <= 0) {
@@ -1100,20 +1061,19 @@ function openDataCheckout(pkg, packageName, displayedPrice) {
     }
 
     submit.disabled = true;
-    submit.textContent = "Preparing secure payment...";
-    feedback.textContent = "Checking the live supplier price and preparing your MoMo request.";
+    submit.textContent = "Creating checkout...";
+    feedback.textContent = "Checking the live supplier price and creating your payment reference.";
 
     try {
       const {data, error} = await supabaseClient.functions.invoke("start-live-data-payment", {
         body: {
           volume_gb: Number(pkg.volume_gb),
           recipient_phone: recipientPhone,
-          payment_phone: paymentPhone,
-          payment_provider: payerProvider.value
+          payment_phone: paymentPhone
         }
       });
       if (error) {
-        let reason = data?.error || error.message || "Could not start payment.";
+        let reason = data?.error || error.message || "Could not create checkout.";
         try {
           const response = error.context?.clone ? error.context.clone() : error.context;
           if (response?.json) {
@@ -1123,27 +1083,57 @@ function openDataCheckout(pkg, packageName, displayedPrice) {
         } catch (_) {}
         throw new Error(reason);
       }
-      if (!data?.success || !data.order_id || !data.tracking_token) {
-        throw new Error(data?.error || "Payment could not be started. Please try again.");
+      if (!data?.success || !data.order_id || !data.tracking_token || !data.payment_reference) {
+        throw new Error(data?.error || "Checkout could not be created. Please try again.");
       }
 
-      submit.style.display = "none";
-      who.disabled = true;
-      recipient.disabled = true;
-      payer.disabled = true;
-      payerProvider.disabled = true;
-      const waitBox = document.createElement("div");
-      waitBox.className = "checkout-wait";
-      waitBox.textContent = "Payment request sent to " + paymentPhone + ". " +
-        (data.display_text || "Approve the selected Mobile Money prompt on that phone.") +
-        " Do not enter your PIN on this website.";
-      feedback.replaceChildren(waitBox);
-
-      checkPurchaseUntilFinished(data.order_id, data.tracking_token, waitBox);
+      form.replaceChildren();
+      const title = document.createElement("h2");
+      title.textContent = "Your MoMo checkout details";
+      const test = document.createElement("div");
+      test.className = "checkout-wait";
+      test.textContent = "TEST MODE — Do not send money yet. Data2Coin is testing the checkout; payment verification and automatic delivery are not enabled.";
+      const details = document.createElement("div");
+      details.className = "order-box";
+      const lines = [
+        ["MoMo account name", data.receiving_account_name],
+        ["MoMo receiving number", data.receiving_account_number],
+        ["Amount", money(data.amount_ghs)],
+        ["Buyer / payer number", data.payer_phone],
+        ["Data recipient number", data.recipient_phone],
+        ["Payment reference", data.payment_reference],
+        ["Order status", "Awaiting payment (test only)"]
+      ];
+      lines.forEach(([label,value]) => {
+        const row = document.createElement("p");
+        row.style.margin = "8px 0";
+        const strong = document.createElement("strong");
+        strong.textContent = label + ": ";
+        const span = document.createElement("span");
+        span.textContent = String(value ?? "");
+        row.append(strong,span);
+        details.appendChild(row);
+      });
+      const instructions = document.createElement("p");
+      instructions.style.marginTop = "14px";
+      instructions.textContent = "When live payments are enabled, customers will use *170# → Send Money → enter the Data2Coin MoMo number → enter the exact amount → include the payment reference. The buyer number and recipient number must match the order.";
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "secondary";
+      copy.textContent = "Copy payment reference";
+      copy.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(data.payment_reference); copy.textContent = "Reference copied"; }
+        catch (_) { copy.textContent = data.payment_reference; }
+      });
+      const order = document.createElement("p");
+      order.className = "small";
+      order.style.marginTop = "12px";
+      order.textContent = "Order ID: " + data.order_id + " · This test order is saved in the admin dashboard.";
+      form.append(title,test,details,instructions,copy,order);
     } catch (err) {
-      feedback.textContent = err.message || "Payment could not be started.";
+      feedback.textContent = err.message || "Checkout could not be created.";
       submit.disabled = false;
-      submit.textContent = "Try Mobile Money Again";
+      submit.textContent = "Try again";
     }
   });
 }

@@ -74,7 +74,7 @@ function firstText(item: Record<string, any>, names: string[]): string | null {
 }
 async function getCatalogue(db: any, network: string, apiKey: string) {
   const { data: cached } = await db.from("additional_bundle_catalog_cache")
-    .select("catalogue,fetched_at").eq("network", network).maybeSingle();
+    .select("catalogue,fetched_at,etag").eq("network", network).maybeSingle();
   if (cached?.catalogue && Date.now() - new Date(cached.fetched_at).getTime() < 5 * 60 * 1000) {
     return { payload: cached.catalogue, cache: "fresh" };
   }
@@ -82,9 +82,13 @@ async function getCatalogue(db: any, network: string, apiKey: string) {
   url.searchParams.set("network", network);
   const response = await fetch(url.toString(), {
     method: "GET",
-    headers: { Authorization: apiKey, Accept: "application/json" },
+    headers: { Authorization: apiKey, Accept: "application/json", ...(cached?.etag ? { "If-None-Match": cached.etag } : {}) },
     signal: AbortSignal.timeout(15000),
   });
+  if (response.status === 304 && cached?.catalogue) {
+    await db.from("additional_bundle_catalog_cache").update({ fetched_at: new Date().toISOString() }).eq("network", network);
+    return { payload: cached.catalogue, cache: "revalidated" };
+  }
   const raw = await response.text();
   let payload: any;
   try { payload = JSON.parse(raw); } catch { payload = null; }
@@ -106,7 +110,7 @@ Deno.serve(async (req: Request) => {
     const productType = String(body?.product_type || "").trim().toLowerCase();
     const recipient = phone(body?.recipient_phone);
     const payer = phone(body?.payer_phone);
-    const identity = String(productType === "special" ? body?.supplier_pack_id || "" : body?.supplier_value || "").trim();
+    const identity = String(productType === "special" ? body?.supplier_pack_id ?? "" : body?.supplier_value ?? "");
 
     if (!network) return reply({ success: false, error: "Choose MTN, Telecel, or AirtelTigo." }, 400);
     if (!["standard", "special"].includes(productType)) return reply({ success: false, error: "Invalid bundle type." }, 400);
@@ -143,10 +147,10 @@ Deno.serve(async (req: Request) => {
     const retailPrice = Math.round((supplierAmount * 1.05 + Number.EPSILON) * 100) / 100;
     const id = crypto.randomUUID();
     const ref = id.replace(/-/g, "").toUpperCase();
-    const name = firstText(selected, ["name", "title", "label", "product_name", "package_name"]) || "Data bundle";
+    const name = firstText(selected, ["name", "title", "label", "product_name", "package_name", "plan"]) || firstText(selected, ["size", "bundle_size"]) || firstText(selected, ["family_label", "family", "category"]) || "Data bundle";
     const size = firstText(selected, ["size", "bundle_size", "volume", "data", "description"]);
     const validity = firstText(selected, ["validity", "validity_period", "duration"]);
-    const family = firstText(selected, ["family", "category", "bundle_type", "type"]);
+    const family = firstText(selected, ["family_label", "family", "category", "bundle_type", "type"]);
     const supplierValue = productType === "standard" ? identity : null;
     const supplierPackId = productType === "special" ? identity : null;
 

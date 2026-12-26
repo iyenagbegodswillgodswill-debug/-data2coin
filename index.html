@@ -874,6 +874,13 @@ function normalizeGhPhone(value) {
   return digits;
 }
 
+// Accept Ghana mobile-number ranges, including every original MTN range.
+// Keep the full Ghana mobile range to support mobile-number portability.
+function isValidGhMobile(value) {
+  const phone = normalizeGhPhone(value);
+  return /^(?:020|023|024|025|026|027|028|029|050|053|054|055|056|057|059)\d{7}$/.test(phone);
+}
+
 function money(value) {
   return "GH₵ " + Number(value).toFixed(2);
 }
@@ -966,7 +973,7 @@ async function submitAirtimePurchase(event) {
     feedback.textContent="Enter an airtime amount from GH₵1 to GH₵500 in whole cedis.";return;
   }
   if(!/^0\d{9}$/.test(recipient)||!/^0\d{9}$/.test(payer)){
-    feedback.textContent="Enter valid Ghana phone numbers (for example, 0241234567).";return;
+    feedback.textContent="Enter valid Ghana mobile numbers (examples: 0241234567, 0551234567, 0591234567).";return;
   }
   button.disabled=true;button.textContent="Preparing secure payment...";
   feedback.textContent="Preparing your airtime payment. No supplier order is sent until payment is verified.";
@@ -1052,7 +1059,7 @@ function openDataCheckout(pkg, packageName, displayedPrice) {
     const paymentPhone = normalizeGhPhone(payer.value);
     const recipientPhone = normalizeGhPhone(recipient.value);
     if (!/^0\d{9}$/.test(recipientPhone) || !/^0\d{9}$/.test(paymentPhone)) {
-      feedback.textContent = "Enter valid Ghana phone numbers in both boxes (for example, 0241234567).";
+      feedback.textContent = "Enter valid Ghana mobile numbers in both boxes (examples: 0241234567, 0551234567, 0591234567).";
       return;
     }
     if (!Number.isFinite(Number(pkg.volume_gb)) || Number(pkg.volume_gb) <= 0) {

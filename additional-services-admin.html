@@ -11,12 +11,13 @@
 </style>
 </head>
 <body><main class="wrap">
-<header><h1>Data2Coin · Additional Services</h1><p>Private read-only supplier catalogue workspace. This page is separate from customer checkout and cannot place purchases or send SMS.</p><span class="pill">READ-ONLY · NO SUPPLIER SPENDING</span></header>
+<header><h1>Data2Coin · Additional Services</h1><p>Private Additional Services workspace. Supplier purchases require separate manual MoMo confirmation and an explicit administrator fulfilment action. No automatic supplier spending.</p><span class="pill">MANUAL APPROVAL · NO AUTOMATIC SPENDING</span></header>
 <section id="login" class="panel"><h2>Administrator sign-in</h2><p>Sign in with your existing authorised Data2Coin admin account. This page uses the existing Supabase authentication.</p><input id="email" type="email" autocomplete="username" placeholder="Admin email"><input id="password" type="password" autocomplete="current-password" placeholder="Password"><button id="loginBtn">Sign in</button><div id="loginMsg" class="status hidden"></div></section>
 <section id="workspace" class="hidden">
-<div class="panel"><div class="row"><div><h2>Supplier product catalogues</h2><p>Product display v4 · Shows available bundle details, not credentials. Read-only GET requests only.</p></div><div><button class="secondary" id="logoutBtn">Sign out</button></div></div><div id="overall" class="status">Signed in. Choose a catalogue to inspect.</div></div>
+<div class="panel"><div class="row"><div><h2>Supplier product catalogues</h2><p>Catalogue review and manually controlled fulfilment. Credentials are never displayed.</p></div><div><button class="secondary" id="logoutBtn">Sign out</button></div></div><div id="overall" class="status">Signed in. Choose a catalogue to inspect.</div></div>
 <div class="panel"><h2>Standard + Special bundles</h2><p>Uses the separate Commission Services catalogue endpoint. No bundle purchase is possible here.</p><label for="network">Network</label><select id="network"><option value="all">All networks</option><option value="MTN">MTN</option><option value="Telecel">Telecel</option><option value="AT">AirtelTigo</option></select><button id="bundleBtn">Load bundle catalogue</button><div id="bundleStatus" class="status">Not loaded.</div><pre id="bundleData" class="hidden"></pre></div>
 <div class="panel"><h2>Existing standard data catalogue · comparison only</h2><p>Read-only check of the current standard data catalogue for the selected network. This does not change or interrupt customer orders.</p><button id="standardBtn" class="secondary">Compare selected network</button><div id="standardStatus" class="status">Not checked.</div><div id="standardData" class="grid"></div></div>
+<div class="panel"><div class="row"><div><h2>Additional bundle orders</h2><p>Separate order queue. First verify the exact incoming MoMo receipt, then confirm payment. Supplier fulfilment is a separate action and spends the KiNG FLEXY Commission wallet.</p></div><div><button id="ordersRefresh" class="secondary">Refresh orders</button></div></div><div id="ordersStatus" class="status">Orders not loaded.</div><div id="ordersList" class="grid"></div></div>
 <div class="panel"><h2>WAEC / BECE / WASSCE Results Checker</h2><p>Read-only voucher type and availability catalogue. No voucher purchase is possible here.</p><button id="resultsBtn">Load results checker catalogue</button><div id="resultsStatus" class="status">Not loaded.</div><pre id="resultsData" class="hidden"></pre></div>
 <div class="panel"><h2>SMS account readiness</h2><p>Checks SMS balance and approved sender IDs only. It will never send a message.</p><button id="smsBtn">Check SMS readiness</button><div id="smsStatus" class="status">Not checked.</div><pre id="smsData" class="hidden"></pre></div>
 <div class="panel"><h2>USSD and Mashup</h2><p><b>Shared shortcode:</b> *713*9939#</p><p>KiNG FLEXY lists Mashup, data bundles, airtime, results checker and utility bills on its shared USSD menu. Branded USSD activation is done by the shop owner in KiNG FLEXY Dashboard → Shop → USSD; it is not a public developer API endpoint.</p><p>We have not activated a branded code or made any payment. Mashup has no confirmed public developer API route yet, so it must remain a USSD option until KiNG FLEXY confirms an API.</p><p><a href="https://kingflexygh.com/developers/ussd" target="_blank" rel="noopener">KiNG FLEXY USSD guide</a></p></div>
@@ -57,11 +58,50 @@ function renderStandard(data){
   for(const item of candidates){const card=document.createElement("div");card.className="tile";const h=document.createElement("strong");h.textContent=item.fields.name||item.fields.package_name||item.fields.title||item.fields.package||"Standard package";h.style.color="#ffcc00";card.appendChild(h);for(const [k,v] of Object.entries(item.fields)){const p=document.createElement("p");p.textContent=label(k)+": "+scalar(v);card.appendChild(p)}root.appendChild(card)}
  }else{const pre=document.createElement("pre");pre.textContent=JSON.stringify(safeData(data),null,2);root.appendChild(pre)}
 }
+
+async function postBundleAdmin(action,extra={}){
+ const s=await session();if(!s)throw new Error("Please sign in again.");
+ const r=await fetch(SUPABASE_URL+"/functions/v1/additional-bundle-admin",{method:"POST",headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:JSON.stringify({action,...extra})});
+ const raw=await r.text();let data;try{data=JSON.parse(raw)}catch{data={error:"Non-JSON response"}}
+ if(!r.ok||!data.success)throw new Error(data.error||("Admin function HTTP "+r.status));
+ return data;
+}
+function addOrderLine(card,labelText,value){
+ const p=document.createElement("p");p.style.cssText="margin:6px 0;color:#c9c1a7;overflow-wrap:anywhere";
+ const b=document.createElement("b");b.style.color="#fff";b.textContent=labelText+": ";p.appendChild(b);p.appendChild(document.createTextNode(value===null||value===undefined?"—":String(value)));card.appendChild(p);
+}
+function renderAdditionalOrders(orders){
+ const root=$("ordersList");root.textContent="";
+ if(!orders.length){const p=document.createElement("p");p.textContent="No additional bundle orders yet. This queue is separate from existing customer orders.";root.appendChild(p);return}
+ for(const o of orders){
+  const card=document.createElement("article");card.className="tile";
+  const h=document.createElement("strong");h.style.cssText="color:#ffcc00;font-size:16px";h.textContent=(o.network||"")+" · "+(o.product_name||"Bundle");card.appendChild(h);
+  addOrderLine(card,"Type",o.product_type);addOrderLine(card,"Size",o.product_size);addOrderLine(card,"Validity",o.validity);addOrderLine(card,"Customer price","GHS "+Number(o.retail_price_ghs||0).toFixed(2));addOrderLine(card,"Supplier amount","GHS "+Number(o.supplier_amount_ghs||0).toFixed(2));addOrderLine(card,"Payer",o.payer_phone);addOrderLine(card,"Recipient",o.recipient_phone);addOrderLine(card,"Payment reference",o.payment_reference);addOrderLine(card,"Payment status",o.payment_status);addOrderLine(card,"Delivery status",o.fulfillment_status);addOrderLine(card,"Supplier reference",o.supplier_reference);
+  const actions=document.createElement("div");actions.className="row";
+  if(o.payment_status==="pending"&&o.fulfillment_status==="not_started"){
+   const pay=document.createElement("button");pay.textContent="Confirm MoMo payment";pay.onclick=async()=>{if(!window.confirm("Only continue after checking the exact incoming MoMo receipt and amount in your own MoMo account. Mark this order as PAID?"))return;pay.disabled=true;try{await postBundleAdmin("confirm_payment",{order_id:o.id,note:"Manually checked against incoming MoMo receipt by administrator."});show("ordersStatus","Payment approval recorded. Supplier fulfilment has NOT started.");await loadAdditionalOrders()}catch(e){show("ordersStatus",e.message)}finally{pay.disabled=false}};actions.appendChild(pay);
+  }
+  if(o.payment_status==="paid"&&o.fulfillment_status==="not_started"){
+   const fulfil=document.createElement("button");fulfil.className="secondary";fulfil.textContent="Send supplier order";fulfil.onclick=async()=>{if(!window.confirm("This sends a live purchase request to KiNG FLEXY and may spend the Commission wallet balance. Confirm that payment was verified and you want to fulfil this exact order now?"))return;fulfil.disabled=true;try{await postBundleAdmin("fulfill",{order_id:o.id});show("ordersStatus","Supplier request submitted. Refresh or reconcile the same reference for final status.");await loadAdditionalOrders()}catch(e){show("ordersStatus",e.message);await loadAdditionalOrders()}finally{fulfil.disabled=false}};actions.appendChild(fulfil);
+  }
+  if(["processing","pending_provider","manual_review"].includes(o.fulfillment_status)){
+   const check=document.createElement("button");check.className="secondary";check.textContent="Reconcile supplier status";check.onclick=async()=>{check.disabled=true;try{await postBundleAdmin("reconcile",{order_id:o.id});show("ordersStatus","Supplier status lookup completed for the existing reference.");await loadAdditionalOrders()}catch(e){show("ordersStatus",e.message);await loadAdditionalOrders()}finally{check.disabled=false}};actions.appendChild(check);
+  }
+  if(actions.childNodes.length)card.appendChild(actions);
+  root.appendChild(card);
+ }
+}
+async function loadAdditionalOrders(){
+ $("ordersRefresh").disabled=true;show("ordersStatus","Loading isolated additional bundle orders…");
+ try{const data=await postBundleAdmin("list");renderAdditionalOrders(data.orders||[]);show("ordersStatus","Loaded "+(data.orders||[]).length+" additional bundle order(s). Existing data, airtime and utility orders are not included or changed.");}
+ catch(e){show("ordersStatus",e.message)}finally{$("ordersRefresh").disabled=false}
+}
+$("ordersRefresh").onclick=loadAdditionalOrders;
 async function session(){const {data}=await sb.auth.getSession();return data.session}
 async function refreshAuth(){const s=await session();$("login").classList.toggle("hidden",!!s);$("workspace").classList.toggle("hidden",!s);return s}
 $("loginBtn").onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){show("loginMsg",error.message);return}await refreshAuth()};
-$("logoutBtn").onclick=async()=>{await sb.auth.signOut();await refreshAuth()};
-sb.auth.onAuthStateChange(()=>{refreshAuth()});
+$("logoutBtn").onclick=async()=>{await sb.auth.signOut();await refreshAuth();if(await session())loadAdditionalOrders()};
+sb.auth.onAuthStateChange(()=>{refreshAuth().then(s=>{if(s)loadAdditionalOrders()})});
 async function getReadOnly(name,query=""){const s=await session();if(!s)throw new Error("Please sign in again.");const url=SUPABASE_URL+"/functions/v1/"+name+query;const r=await fetch(url,{method:"GET",headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+s.access_token,Accept:"application/json"}});const raw=await r.text();let data;try{data=JSON.parse(raw)}catch{data={message:"Non-JSON response",body:raw.slice(0,500)}}if(!r.ok)throw new Error("Function HTTP "+r.status+": "+JSON.stringify(data));return data}
 $("bundleBtn").onclick=async()=>{const b=$("bundleBtn");b.disabled=true;show("bundleStatus","Loading supplier catalogue…");$("bundleData").classList.add("hidden");try{const n=encodeURIComponent($("network").value);const data=await getReadOnly("kingflexy-additional-bundles-catalog","?network="+n);pretty("bundleData",data);show("bundleStatus","Request completed. Supplier successful networks: "+(data.successful_networks??"check response")+"/"+(data.total_networks??"—")+". Review the supplier response below; no purchase was made.");}catch(e){show("bundleStatus",e.message)}finally{b.disabled=false}};
 

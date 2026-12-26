@@ -140,3 +140,31 @@ Read-only supplier catalogue returned HTTP 200:
 - Confirmed from deployed function source that `kingflexy-packages` is GET/OPTIONS only and returns the current standard package catalogue; its current active version is 16. The new comparison is a read-only call to that existing endpoint.
 - Re-fetched the updated admin page from GitHub and confirmed both new UI paths are present. The live authenticated page still needs a browser-side run to verify the rendered data.
 - Current Results Checker supplier response remains: WASSCE/NOVDEC and BECE each show GHS 18 supplier price but `available_count=0`. Do not list either for sale until stock is confirmed.
+
+
+## Supplier purchase and recovery rules confirmed — 26 December 2026
+
+Official KiNG FLEXY developer documentation was rechecked.
+
+### New Standard / Special bundles
+- The same Commission Services key is required for both catalogue and purchase.
+- Standard bundle purchase requires the exact catalogue `value` and `amount`, plus `network`, `beneficiary_phone`, and a unique `reference`. Never calculate or substitute the supplier amount.
+- Special bundle purchase is a separate payload shape: `pack_id`, `beneficiary_phone`, and `reference` only. The supplier explicitly says not to send network/value/amount for a Special Bundle.
+- The supplier recomputes the price. The website must use its own customer selling price for MoMo collection, while the supplier request must preserve the supplier's exact catalogue identifiers.
+- Purchase response starts in a background status, normally pending. Final states include completed, failed and refunded. Refund means the supplier credits its wallet automatically; it does not mean the customer's MoMo payment is automatically refunded.
+- A unique reference is mandatory. Reuse the same reference for any retry. A 409 can mean the first attempt is still processing or the reference conflicts; do not create a second reference or blindly retry.
+- Supplier recommends signed webhooks using HMAC-SHA256 over the raw request body, signature header `X-KFT-Signature`, and deduplication by `event_id`. If polling is used, apply back-off and stop at terminal states.
+- Catalogue should be cached and refreshed periodically; do not fetch it before every purchase.
+- The supplier sandbox supports Commission Services testing with a virtual wallet, but Special Bundle purchases by `pack_id` are not supported in sandbox. A sandbox test therefore cannot prove the live Special Bundle route.
+
+### Results Checker
+- Standard API key required.
+- The live catalogue fields include `type_id`, `name`, `price`, `available_count`, and `is_active`.
+- Purchase uses `typeId`, `quantity`, and a unique `reference`; supplier says stock is checked before wallet debit.
+- Orders can be recovered by reference through the Results Checker order lookup. Vouchers are sensitive delivery data and must not be exposed in public logs or admin catalogue screens.
+- Current live stock remains zero for the two returned voucher types, so no customer sale or purchase should be enabled.
+
+### Safe implementation decision
+- Next implementation should be an isolated new-bundles order path and separate order records, not a change to the existing data checkout.
+- Keep customer MoMo verification and manual admin approval before the supplier POST. Use one immutable reference per order, persist the supplier request identity before calling the supplier, and reconcile ambiguous outcomes by the same reference.
+- No supplier purchase, sandbox purchase, live transaction, webhook activation, new secret, or customer-facing release was performed as part of this documentation work.

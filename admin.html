@@ -561,7 +561,7 @@ async function refreshDashboard(){
  currentOrders=Array.isArray(data.orders)?data.orders:[];legacyOrders=Array.isArray(data.legacy_orders)?data.legacy_orders:[];currentMomoNotifications=Array.isArray(data.momo_notifications)?data.momo_notifications:[];
  renderBillsRoom();renderMomoNotifications();renderOrders();renderAttention();renderLegacy();
  document.getElementById("lastUpdated").textContent="Updated "+new Date().toLocaleTimeString();
- showMessage("dashboardMessage","Dashboard updated. Payment and delivery statuses are read-only here; the secure backend controls fulfilment.");
+ showMessage("dashboardMessage","Dashboard updated. Confirm MoMo yourself before using CONFIRM PAYMENT & SEND ORDER. Supplier delivery is only recorded after KiNG FLEXY confirms it.");
 }
 function renderMomoNotifications(){
  const rows=currentMomoNotifications,root=document.getElementById("momoNotificationList");

@@ -815,7 +815,7 @@ body.theme-winter .card,body.theme-winter .data-card,body.theme-winter .kingflex
       <div id="kingflexyStatus" class="status-message" role="status" aria-live="polite">Loading selected network packages...</div>
       <div id="kingflexyPackages"></div>
       <div id="dataCheckout"></div>
-      <div class="notice"><p>Enter both the buyer’s MoMo number and the recipient’s phone number. If buying for yourself, use the same number in both boxes. If buying for someone else, use your own number as buyer and their number as recipient. Checkout is currently in test mode; do not transfer money yet.</p></div>
+      <div class="notice"><p>Enter your MoMo number as the payer and the destination phone as the recipient. Pay the exact amount to Data2Coin (Haruna Sambiani, 055 389 7766) using the unique payment reference. Delivery starts after the administrator confirms receipt.</p></div>
     </section>
 
     <section class="page" id="bills"><div class="section-intro"><h1>Pay Your Bills</h1><p>ECG electricity, Ghana Water, DStv, GOtv and StarTimes.</p></div><div class="notice"><p>Choose a bill service below, then verify your account. Never share your MoMo PIN.</p></div>
@@ -1115,7 +1115,7 @@ function openDataCheckout(pkg, packageName, displayedPrice, network) {
       title.textContent = "Your MoMo checkout details";
       const test = document.createElement("div");
       test.className = "checkout-wait";
-      test.textContent = "TEST MODE — Do not send money yet. Data2Coin is testing the checkout; payment verification and automatic delivery are not enabled.";
+      test.textContent = "LIVE MANUAL MoMo CHECKOUT — Pay the exact amount to Haruna Sambiani (055 389 7766) and include the payment reference. Your data will be sent after Data2Coin confirms the payment.";
       const details = document.createElement("div");
       details.className = "order-box";
       const lines = [
@@ -1127,7 +1127,7 @@ function openDataCheckout(pkg, packageName, displayedPrice, network) {
         ["Network", data.network || network],
         ["Data recipient number", data.recipient_phone],
         ["Payment reference", data.payment_reference],
-        ["Order status", "Awaiting payment (test only)"]
+        ["Order status", "Awaiting MoMo payment confirmation"]
       ];
       lines.forEach(([label,value]) => {
         const row = document.createElement("p");
@@ -1141,7 +1141,7 @@ function openDataCheckout(pkg, packageName, displayedPrice, network) {
       });
       const instructions = document.createElement("p");
       instructions.style.marginTop = "14px";
-      instructions.textContent = "When live payments are enabled, customers will use *170# → Send Money → enter the Data2Coin MoMo number → enter the exact amount → include the payment reference. The buyer number and recipient number must match the order.";
+      instructions.textContent = "Open MTN MoMo, choose Send Money, send the exact amount to 055 389 7766 (Haruna Sambiani), and enter the payment reference. Your payer number may be different from the recipient number.";
       const customerCopy = document.createElement("button");
       customerCopy.type = "button";
       customerCopy.className = "secondary";
@@ -1158,7 +1158,7 @@ function openDataCheckout(pkg, packageName, displayedPrice, network) {
       const order = document.createElement("p");
       order.className = "small";
       order.style.marginTop = "12px";
-      order.textContent = "Order ID: " + data.order_id + " · This test order is saved in the admin dashboard.";
+      order.textContent = "Order ID: " + data.order_id + " · Your order is saved. Delivery begins after manual payment confirmation.";
       form.append(title,test,details,instructions,customerCopy,copy,order);
     } catch (err) {
       const message = String(err?.message || "");

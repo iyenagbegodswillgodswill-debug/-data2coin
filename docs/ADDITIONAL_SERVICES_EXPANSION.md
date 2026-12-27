@@ -192,3 +192,12 @@ Official KiNG FLEXY developer documentation was rechecked.
 - Re-fetched deployed function source and verified both functions are ACTIVE. Verified both new tables have RLS enabled; the additional bundle orders table currently has zero rows and the catalogue cache currently has zero rows.
 - The checkout and admin controls are deployed but **not yet customer-facing**. The existing customer page and existing checkout were not edited. No customer order was created, no MoMo payment was requested, and no supplier purchase was sent.
 - Browser-side end-to-end verification is still required before release. In particular, verify the supplier's actual catalogue field names through the authenticated admin workspace, confirm the public checkout response for each network/product family, and test the admin payment/fulfilment path only with a supplier-approved sandbox/test wallet. The supplier documentation says Standard bundles use the exact catalogue `value` and `amount`, while Special bundles use `pack_id` only; duplicate references must be reused and uncertain outcomes reconciled rather than retried with a new reference. <https://kingflexygh.com/developers/standard-bundles>
+
+
+### Additional supplier catalogue details checked against the full developer specification
+
+- The live bundle catalogue response groups entries under `data.bundles`, with each item carrying `value`, `amount`, `price`, `size`, `family`, `family_label`, `validity`, and optional `pack_id`.
+- The pending checkout now preserves the opaque Standard `value` exactly as returned (no trimming or rewriting), and Special Bundles are identified by their non-null `pack_id`. It uses the exact catalogue amount for supplier cost and derives the customer retail price separately using the existing 5% markup rule.
+- Added ETag revalidation to the private five-minute cache. This avoids fetching the supplier catalogue on every checkout when the cached catalogue remains fresh.
+- Supplier order creation returns its own `order_reference` as well as our supplied idempotency reference. The admin function now stores that supplier-generated reference separately while retaining our original reference for reconciliation.
+- Supplier docs confirm the order status lookup accepts our supplied reference or the supplier's generated order reference; terminal statuses are completed, failed or refunded. The system retains the original reference and reconciles without creating a second purchase. <https://kingflexygh.com/developers>

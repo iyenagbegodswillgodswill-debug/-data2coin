@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080808"><title>Data2Coin | Additional Bundles Preview</title>
+<style>
+:root{color-scheme:dark;--gold:#ffcc00;--muted:#c9c1a7}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#392909 0,transparent 35%),#080808;color:#fff;font-family:Arial,sans-serif;min-height:100vh}.wrap{max-width:1100px;margin:auto;padding:18px}header,.panel,.product{background:#15120b;border:1px solid #594515;border-radius:16px;padding:18px;margin-bottom:16px}h1,h2{color:var(--gold);margin:0 0 10px}p{color:var(--muted);line-height:1.5;font-size:14px}button,select{padding:13px;border-radius:10px;border:1px solid #66501b;background:#090909;color:#fff;font-size:15px;margin:7px 0}button{cursor:pointer}button.active{background:var(--gold);color:#17130a;font-weight:bold}.networks{display:flex;gap:10px;flex-wrap:wrap}.networks button{min-width:100px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.product{margin:0;padding:15px;background:#100e09}.price{font-size:22px;font-weight:bold;color:var(--gold);margin:10px 0}.tag{display:inline-block;padding:5px 9px;border-radius:20px;background:#30240d;color:#ffe8a0;font-size:12px;margin:3px 4px 3px 0}.status{padding:12px;border-radius:10px;background:#211b0b;border:1px solid #66501b;white-space:pre-wrap;overflow-wrap:anywhere}.muted{color:var(--muted)}footer{padding:12px;color:#9b927b;font-size:12px}
+</style>
+</head>
+<body><main class="wrap">
+<header><h1>Data2Coin · Additional Bundles</h1><p>Explore more MTN, Telecel and AirtelTigo bundle options.</p><span class="tag">CATALOGUE PREVIEW</span><span class="tag">CHECKOUT NOT OPEN</span></header>
+<section class="panel"><h2>Choose a network</h2><div class="networks"><button class="active" data-network="MTN">MTN</button><button data-network="Telecel">Telecel</button><button data-network="AT">AirtelTigo</button></div><div id="status" class="status">Loading MTN bundles…</div></section>
+<section><div id="products" class="grid"></div></section>
+<footer>Prices shown are Data2Coin preview prices. This page does not collect payment or place supplier orders. Existing Data2Coin services are unchanged.</footer>
+</main>
+<script>
+const PROJECT="https://lulbwtfxavlddcemyfyx.supabase.co";
+const PUBLIC_KEY="sb_publishable_-jijVrjmTRU_HJDX33euyw_y89CrW7j";
+const $=id=>document.getElementById(id);
+let current="MTN";
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n}
+async function load(network){
+ current=network;document.querySelectorAll("[data-network]").forEach(b=>b.classList.toggle("active",b.dataset.network===network));
+ $("status").textContent="Loading live "+network+" catalogue…";$("products").textContent="";
+ try{
+  const r=await fetch(PROJECT+"/functions/v1/additional-bundle-public-catalog?network="+encodeURIComponent(network),{headers:{apikey:PUBLIC_KEY,Accept:"application/json"}});
+  const data=await r.json();if(!r.ok||!data.success)throw new Error(data.error||"Catalogue could not be loaded.");
+  const products=Array.isArray(data.products)?data.products:[];
+  if(!products.length){$("status").textContent="No products were returned for "+network+". No payment or order was created.";return}
+  const groups=new Map();for(const p of products){const family=p.family||"Other bundles";if(!groups.has(family))groups.set(family,[]);groups.get(family).push(p)}
+  for(const [family,items] of groups){
+   const heading=el("div","panel");heading.style.gridColumn="1 / -1";heading.appendChild(el("h2","",family));heading.appendChild(el("p","",items.length+" bundle options"));$("products").appendChild(heading);
+   for(const p of items){
+    const card=el("article","product");card.appendChild(el("strong","",p.product_name||p.product_size||"Data bundle"));
+    const price=el("div","price","GH₵ "+Number(p.retail_price_ghs||0).toFixed(2));card.appendChild(price);
+    if(p.product_size)card.appendChild(el("span","tag",p.product_size));
+    if(p.validity)card.appendChild(el("span","tag",p.validity));
+    card.appendChild(el("p","muted",p.product_type==="special"?"Special bundle":"Standard bundle"));
+    $("products").appendChild(card);
+   }
+  }
+  $("status").textContent="Showing "+products.length+" "+network+" bundle options. Catalogue cache: "+data.catalogue_cache+". Checkout is not open yet; no orders or payments can be made here.";
+ }catch(e){$("status").textContent=e.message||"Unable to load catalogue."}
+}
+document.querySelectorAll("[data-network]").forEach(b=>b.addEventListener("click",()=>load(b.dataset.network)));
+load("MTN");
+</script></body></html>

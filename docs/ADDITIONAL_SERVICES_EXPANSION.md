@@ -201,3 +201,12 @@ Official KiNG FLEXY developer documentation was rechecked.
 - Added ETag revalidation to the private five-minute cache. This avoids fetching the supplier catalogue on every checkout when the cached catalogue remains fresh.
 - Supplier order creation returns its own `order_reference` as well as our supplied idempotency reference. The admin function now stores that supplier-generated reference separately while retaining our original reference for reconciliation.
 - Supplier docs confirm the order status lookup accepts our supplied reference or the supplier's generated order reference; terminal statuses are completed, failed or refunded. The system retains the original reference and reconciles without creating a second purchase. <https://kingflexygh.com/developers>
+
+
+## Public catalogue preview page — 26 December 2026
+
+- Deployed `additional-bundle-public-catalog` v2 as a public GET-only catalogue endpoint. It uses the private cache, refreshes with ETag revalidation, and returns catalogue products with customer-facing retail prices (5% markup) while omitting supplier cost from the response.
+- Added a standalone public preview page at `additional-bundles-preview.html`. It displays MTN, Telecel and AirtelTigo products grouped by family, with product size, validity, Standard/Special label and retail price.
+- The preview page is deliberately not linked from the existing homepage and has no checkout button or order-creation call. Its message explicitly says checkout is not open yet.
+- This is a new isolated page only. No changes were made to `index.html`, existing data checkout, existing order handling or existing customer pages.
+- The live catalogue endpoint and preview page have been deployed/committed, but the rendered page still needs a human browser check. The customer checkout remains disabled until that review is complete.

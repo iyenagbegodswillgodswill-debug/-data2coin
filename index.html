@@ -818,6 +818,29 @@ body.theme-winter .card,body.theme-winter .data-card,body.theme-winter .kingflex
       <div id="kingflexyPackages"></div>
       <div id="dataCheckout"></div>
       <div class="notice"><p>Enter your MoMo number as the payer and the destination phone as the recipient. Pay the exact amount to Data2Coin (Haruna Sambiani, 055 389 7766) using the unique payment reference. Delivery starts after the administrator confirms receipt.</p></div>
+      <div class="card" style="margin-top:16px">
+        <h3>Looking for special data bundles?</h3>
+        <p>Explore additional packages supplied by KiNG FLEXY. These are listed separately from the regular data shop.</p>
+        <button class="secondary" type="button" onclick="showPage('special-data')">Explore Special Data Bundles</button>
+      </div>
+    </section>
+
+    <section class="page" id="special-data">
+      <div class="section-intro">
+        <button class="secondary" type="button" style="width:auto;margin:0 0 14px" onclick="showPage('data')">← Back to Buy Data</button>
+        <h1>Special Data Bundles</h1>
+        <p>Additional packages supplied by KiNG FLEXY. Choose a network to see the available special bundles.</p>
+        <label for="specialDataNetwork">Choose recipient network</label>
+        <select id="specialDataNetwork">
+          <option value="MTN">MTN</option>
+          <option value="Telecel">Telecel</option>
+          <option value="AT">AirtelTigo</option>
+        </select>
+      </div>
+      <div id="specialDataStatus" class="status-message" role="status" aria-live="polite">Loading special bundles…</div>
+      <div id="specialDataPackages"></div>
+      <div id="specialDataCheckout"></div>
+      <div class="notice"><p>Special bundle orders remain pending until Data2Coin manually verifies the MoMo payment. Supplier delivery is not requested before payment approval. Never share your MoMo PIN.</p></div>
     </section>
 
     <section class="page" id="bills"><div class="section-intro"><h1>Pay Your Bills</h1><p>ECG electricity, Ghana Water, DStv, GOtv and StarTimes.</p></div><div class="notice"><p>Choose a bill service below, then verify your account. Never share your MoMo PIN.</p></div>
@@ -886,6 +909,7 @@ function showPage(pageName) {
   document.querySelectorAll(".nav-button").forEach(button => button.classList.toggle("active", button.dataset.page === pageName));
   window.scrollTo({top:0,behavior:"smooth"});
   if (pageName === "data") loadKingflexyPackages();
+  if (pageName === "special-data") loadSpecialDataBundles();
 }
 
 function normalizeGhPhone(value) {
@@ -1179,6 +1203,166 @@ function openDataCheckout(pkg, packageName, displayedPrice, network) {
   });
 }
 
+const SPECIAL_CATALOGUE_FUNCTION = "additional-bundle-public-catalog";
+const SPECIAL_ORDER_FUNCTION = "start-additional-bundle-order";
+
+async function loadSpecialDataBundles(forceRefresh=false) {
+  const network = document.getElementById("specialDataNetwork")?.value || "MTN";
+  const status = document.getElementById("specialDataStatus");
+  const box = document.getElementById("specialDataPackages");
+  const checkout = document.getElementById("specialDataCheckout");
+  if (!status || !box) return;
+  if (!forceRefresh && box.dataset.loadedNetwork === network) return;
+  box.dataset.loadedNetwork = "";
+  box.replaceChildren();
+  if (checkout) checkout.replaceChildren();
+  status.textContent = "Checking KiNG FLEXY special bundles for " + network + "…";
+  try {
+    const url = SUPABASE_URL + "/functions/v1/" + SPECIAL_CATALOGUE_FUNCTION + "?network=" + encodeURIComponent(network);
+    const response = await fetch(url, { method: "GET", headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Accept: "application/json" }, cache: "no-store" });
+    const payload = await response.json().catch(() => null);
+    if (!response.ok || !payload?.success) throw new Error(payload?.error || "The special bundle catalogue is temporarily unavailable.");
+    if ((document.getElementById("specialDataNetwork")?.value || "MTN") !== network) return;
+    const unique = new Map();
+    (Array.isArray(payload.products) ? payload.products : []).filter(item =>
+      item?.product_type === "special" && item?.supplier_pack_id && Number(item?.retail_price_ghs) > 0
+    ).forEach(item => unique.set(String(item.supplier_pack_id), item));
+    const products = [...unique.values()];
+    if (!products.length) throw new Error("No special bundles are currently listed for " + network + ". Please try another network later.");
+    status.textContent = "Live special bundles for " + network + ". The final price is checked again when you create an order.";
+    products.forEach(pkg => {
+      const card = document.createElement("article");
+      card.className = "kingflexy-card";
+      const row = document.createElement("div");
+      row.className = "kingflexy-row";
+      const name = document.createElement("div");
+      name.className = "kingflexy-size";
+      name.textContent = String(pkg.product_name || pkg.product_size || "Special data bundle");
+      const price = document.createElement("div");
+      price.className = "kingflexy-price";
+      price.textContent = money(pkg.retail_price_ghs);
+      row.append(name, price);
+      card.appendChild(row);
+      const detail = [pkg.product_size, pkg.family, pkg.validity].filter(Boolean).map(String).join(" · ");
+      if (detail) { const p = document.createElement("p"); p.className = "kingflexy-note"; p.textContent = detail; card.appendChild(p); }
+      const tag = document.createElement("span");
+      tag.className = "badge";
+      tag.textContent = network + " · Special bundle";
+      const choose = document.createElement("button");
+      choose.type = "button";
+      choose.className = "primary";
+      choose.textContent = "Choose special bundle";
+      choose.addEventListener("click", () => openSpecialDataCheckout(pkg, network));
+      card.append(tag, choose);
+      box.appendChild(card);
+    });
+    box.dataset.loadedNetwork = network;
+  } catch (error) {
+    console.error("Special bundle catalogue:", error);
+    status.textContent = String(error?.message || "Could not load special bundles.");
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "secondary";
+    retry.textContent = "Try again";
+    retry.addEventListener("click", () => loadSpecialDataBundles(true));
+    box.appendChild(retry);
+  }
+}
+
+function openSpecialDataCheckout(pkg, network) {
+  const host = document.getElementById("specialDataCheckout");
+  if (!host) return;
+  host.replaceChildren();
+  const form = document.createElement("form");
+  form.className = "checkout-panel";
+  const title = document.createElement("h2");
+  title.textContent = "Order special data bundle";
+  const summary = document.createElement("p");
+  summary.textContent = String(pkg.product_name || pkg.product_size || "Special data bundle") + " · " + money(pkg.retail_price_ghs);
+  const payerLabel = document.createElement("label");
+  payerLabel.textContent = "Your MoMo number (payer)";
+  const payer = document.createElement("input");
+  payer.type = "tel"; payer.inputMode = "tel"; payer.autocomplete = "tel";
+  payer.placeholder = "024 123 4567"; payer.required = true;
+  const recipientLabel = document.createElement("label");
+  recipientLabel.textContent = "Recipient's " + network + " number";
+  const recipient = document.createElement("input");
+  recipient.type = "tel"; recipient.inputMode = "tel"; recipient.autocomplete = "tel";
+  recipient.placeholder = "024 123 4567"; recipient.required = true;
+  const note = document.createElement("p");
+  note.className = "small";
+  note.textContent = "Use your own MoMo number as payer. The recipient can be a different person.";
+  const submit = document.createElement("button");
+  submit.type = "submit"; submit.className = "primary"; submit.textContent = "Create special bundle order";
+  const feedback = document.createElement("div");
+  feedback.className = "status-message"; feedback.setAttribute("role","status"); feedback.setAttribute("aria-live","polite");
+  form.append(title,summary,payerLabel,payer,recipientLabel,recipient,note,submit,feedback);
+  host.appendChild(form);
+  form.scrollIntoView({behavior:"smooth",block:"center"});
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const payerPhone = normalizeGhPhone(payer.value);
+    const recipientPhone = normalizeGhPhone(recipient.value);
+    if (!isValidGhMobile(payerPhone) || !isValidGhMobile(recipientPhone)) {
+      feedback.textContent = "Enter valid Ghana mobile numbers for both payer and recipient.";
+      return;
+    }
+    if (!pkg?.supplier_pack_id) { feedback.textContent = "This special bundle has no valid supplier identifier. Please refresh the catalogue."; return; }
+    submit.disabled = true;
+    submit.textContent = "Preparing order…";
+    feedback.textContent = "Rechecking the supplier catalogue and preparing your order. No payment has been requested yet.";
+    try {
+      const {data,error} = await supabaseClient.functions.invoke(SPECIAL_ORDER_FUNCTION, {
+        body: { network, product_type: "special", supplier_pack_id: String(pkg.supplier_pack_id), payer_phone: payerPhone, recipient_phone: recipientPhone }
+      });
+      if (error || !data?.success || !data?.order_id || !data?.payment_reference) {
+        let message = data?.error || error?.message || "Could not prepare this special bundle order.";
+        try { const response = error?.context?.clone ? error.context.clone() : error?.context; if (response?.json) { const detail = await response.json(); message = detail?.error || detail?.message || message; } } catch (_) {}
+        throw new Error(message);
+      }
+      form.replaceChildren();
+      const heading = document.createElement("h2");
+      heading.textContent = "Special bundle order created";
+      const warning = document.createElement("div");
+      warning.className = "checkout-wait";
+      warning.textContent = "PAYMENT REQUIRED — Send the exact amount to the Data2Coin MoMo account below. Your order stays pending until an administrator verifies the payment. No supplier purchase has been sent yet.";
+      const details = document.createElement("div");
+      details.className = "order-box";
+      [
+        ["Bundle", data.product_name],
+        ["Network", data.network],
+        ["Amount", money(data.amount_ghs)],
+        ["Payer number", data.payer_phone],
+        ["Recipient number", data.recipient_phone],
+        ["MoMo account name", data.receiving_account_name],
+        ["MoMo receiving number", data.receiving_account_number],
+        ["Payment reference", data.payment_reference],
+        ["Order status", "Awaiting manual payment verification"]
+      ].forEach(([label,value]) => {
+        const p = document.createElement("p"); p.style.margin = "8px 0";
+        const strong = document.createElement("strong"); strong.textContent = label + ": ";
+        const span = document.createElement("span"); span.textContent = String(value ?? "");
+        p.append(strong,span); details.appendChild(p);
+      });
+      const instructions = document.createElement("p");
+      instructions.className = "small";
+      instructions.style.marginTop = "12px";
+      instructions.textContent = "Send the exact amount using your MoMo wallet and include the payment reference if your wallet allows it. Do not enter or share your PIN on this website. Do not pay twice.";
+      const copy = document.createElement("button");
+      copy.type = "button"; copy.className = "secondary"; copy.textContent = "Copy payment reference";
+      copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(data.payment_reference); copy.textContent = "Reference copied"; } catch (_) { copy.textContent = data.payment_reference; } });
+      const tracking = document.createElement("p");
+      tracking.className = "small";
+      tracking.textContent = "Order ID: " + data.order_id + ". Keep this reference until Data2Coin confirms your payment.";
+      form.append(heading,warning,details,instructions,copy,tracking);
+    } catch (error) {
+      feedback.textContent = error?.message || "Could not create the special bundle order.";
+      submit.disabled = false;
+      submit.textContent = "Create special bundle order";
+    }
+  });
+}
+
 async function loadKingflexyPackages() {
   const status = document.getElementById("kingflexyStatus");
   const box = document.getElementById("kingflexyPackages");
@@ -1263,6 +1447,7 @@ async function loadKingflexyPackages() {
 
 document.addEventListener("DOMContentLoaded", () => {
   loadKingflexyPackages();
+  document.getElementById("specialDataNetwork")?.addEventListener("change", () => loadSpecialDataBundles(true));
   document.getElementById("dataNetwork")?.addEventListener("change",()=>{const box=document.getElementById("kingflexyPackages");if(box)box.dataset.loadedNetwork="";document.getElementById("dataCheckout")?.replaceChildren();loadKingflexyPackages();});
   document.getElementById("airtimeCheckoutForm")?.addEventListener("submit", submitAirtimePurchase);
   document.getElementById("airtimeAmount")?.addEventListener("input", updateAirtimeQuote);

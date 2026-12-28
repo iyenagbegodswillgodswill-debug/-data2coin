@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#11140f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="D2C Admin">
+<link rel="manifest" href="./admin.webmanifest">
+<link rel="apple-touch-icon" href="./assets/data2coin-icon.svg">
 <title>Data2Coin Ghana | Admin</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -804,5 +809,6 @@ async function checkSession(){
 setInterval(()=>{if(!document.getElementById("dashboard").classList.contains("hidden"))refreshKingflexyWallet()},30000);
 setInterval(()=>{if(!document.getElementById("dashboard").classList.contains("hidden")&&aiControlEnabled){runAiMonitor()}},60000);
 </script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(error=>console.warn("Admin app offline support unavailable.",error)));}</script>
 </body>
 </html>

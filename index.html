@@ -1603,35 +1603,45 @@ document.addEventListener("DOMContentLoaded", () => {
   try{
    const now=new Date().toISOString();
    const {data,error}=await sb.from("data2coin_advertisements").select("id,title,advertiser_name,description,media_path,media_type,target_url,placement,created_at").eq("status","active").eq("placement","home_banner").or("starts_at.is.null,starts_at.lte."+now).or("ends_at.is.null,ends_at.gt."+now).order("created_at",{ascending:false}).limit(10);
-   if(error)throw error;if(!data?.length){root.classList.remove("visible");return}
+   if(error)throw error;
    let current=0;
    const stopAdvance=()=>{if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null}};
-   const nextAd=()=>{stopAdvance();current=(current+1)%data.length;render()};
-   const scheduleNext=(ms)=>{stopAdvance();if(data.length>1)advanceTimer=setTimeout(nextAd,ms)};
-   const render=()=>{
+   const nextAd=()=>{stopAdvance();if(data?.length){current=(current+1)%data.length;renderAd()}};
+   const scheduleNext=(ms)=>{stopAdvance();if(data?.length>1)advanceTimer=setTimeout(nextAd,ms)};
+   const addAdvertiseContact=(parent)=>{
+    const contact=document.createElement("div");contact.className="d2c-ad-contact";
+    const label=document.createElement("span");label.textContent="Advertise with Data2Coin";contact.appendChild(label);
+    const wa=document.createElement("a");wa.href="https://wa.me/233553897766?text="+encodeURIComponent("Hello Data2Coin, I would like to advertise my business.");wa.target="_blank";wa.rel="noopener noreferrer";wa.textContent="WhatsApp";contact.appendChild(wa);
+    const call=document.createElement("a");call.href="tel:+233553897766";call.textContent="Call";contact.appendChild(call);
+    parent.appendChild(contact);
+   };
+   const renderAd=()=>{
     stopAdvance();
     const ad=data[current];root.replaceChildren();root.dataset.adIndex=String(current);
     root.classList.remove("visible");
     if(ad.media_path){
      const url=sb.storage.from("bigmk-furniture").getPublicUrl(ad.media_path).data.publicUrl;
      if(ad.media_type==="video"){
-      const video=document.createElement("video");video.className="d2c-ad-media";video.src=url;video.muted=true;video.loop=false;video.playsInline=true;video.autoplay=!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&!navigator.connection?.saveData;video.preload="metadata";video.setAttribute("aria-label",ad.title+" sponsored video");video.addEventListener("ended",nextAd,{once:true});video.addEventListener("error",()=>scheduleNext(8000),{once:true});root.appendChild(video);
-      if(video.autoplay){video.play().then(()=>{if(Number.isFinite(video.duration)&&video.duration>0)scheduleNext(Math.max(5000,Math.ceil(video.duration*1000)+500))}).catch(()=>scheduleNext(8000))}else scheduleNext(8000);
-     }else{const img=document.createElement("img");img.className="d2c-ad-media";img.src=url;img.alt=ad.title;img.loading="lazy";root.appendChild(img);scheduleNext(8000)}
+      const video=document.createElement("video");video.className="d2c-ad-media";video.src=url;video.muted=true;video.loop=false;video.playsInline=true;video.autoplay=true;video.preload="metadata";video.setAttribute("aria-label",(ad.title||"Sponsored")+" sponsored video");video.addEventListener("ended",nextAd,{once:true});video.addEventListener("error",()=>scheduleNext(8000),{once:true});root.appendChild(video);
+      video.play().catch(()=>scheduleNext(8000));
+     }else{
+      const img=document.createElement("img");img.className="d2c-ad-media";img.src=url;img.alt=ad.title||"Sponsored advertisement";img.loading="lazy";root.appendChild(img);scheduleNext(8000);
+     }
     }else scheduleNext(8000);
     const copy=document.createElement("div");copy.className="d2c-ad-copy";
     const kicker=document.createElement("div");kicker.className="d2c-ad-kicker";kicker.textContent=ad.advertiser_name&&ad.advertiser_name!=="Data2Coin"?"Sponsored · "+ad.advertiser_name:"Data2Coin promotion";copy.appendChild(kicker);
-    const title=document.createElement("h3");title.textContent=ad.title;copy.appendChild(title);
+    const title=document.createElement("h3");title.textContent=ad.title||"Sponsored promotion";copy.appendChild(title);
     if(ad.description){const desc=document.createElement("p");desc.textContent=ad.description;copy.appendChild(desc)}
     if(ad.target_url&&/^https:\/\//i.test(ad.target_url)){const link=document.createElement("a");link.className="d2c-ad-link";link.href=ad.target_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Learn more";copy.appendChild(link)}
-    const contact=document.createElement("div");contact.className="d2c-ad-contact";
-    const contactLabel=document.createElement("span");contactLabel.textContent="Advertise with Data2Coin";contact.appendChild(contactLabel);
-    const wa=document.createElement("a");wa.href="https://wa.me/233553897766?text="+encodeURIComponent("Hello Data2Coin, I would like to advertise my business.");wa.target="_blank";wa.rel="noopener noreferrer";wa.textContent="WhatsApp";contact.appendChild(wa);
-    const call=document.createElement("a");call.href="tel:+233553897766";call.textContent="Call";contact.appendChild(call);
-    copy.appendChild(contact);root.appendChild(copy);requestAnimationFrame(()=>root.classList.add("visible"));
+    addAdvertiseContact(copy);root.appendChild(copy);requestAnimationFrame(()=>root.classList.add("visible"));
    };
-   root.addEventListener("click",e=>{if(e.target.closest("a"))return;});
-   render();
+   if(!data?.length){
+    const copy=document.createElement("div");copy.className="d2c-ad-copy";
+    const title=document.createElement("h3");title.textContent="Advertise with Data2Coin";copy.appendChild(title);
+    const desc=document.createElement("p");desc.textContent="Reach customers across Ghana. Contact us to discuss advertising your business.";copy.appendChild(desc);
+    addAdvertiseContact(copy);root.replaceChildren(copy);root.classList.add("visible");return;
+   }
+   renderAd();
   }catch(error){root.classList.remove("visible");console.warn("Sponsored ads are temporarily unavailable.",error)}
  }
  await loadAds();

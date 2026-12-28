@@ -1,7 +1,12 @@
-const CACHE_NAME="data2coin-shell-v1";
-const APP_SHELL=["./","./manifest.webmanifest","./assets/data2coin-icon.svg"];
-self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)));self.skipWaiting()});
-self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE_NAME).map(key=>caches.delete(key)))).then(()=>self.clients.claim()))});
+const CACHE_NAME="data2coin-shell-v2";
+const APP_SHELL=["./","./manifest.webmanifest","./assets/data2coin-icon.svg","./assets/data2coin-icon-192.svg","./assets/data2coin-icon-512.svg"];
+self.addEventListener("install",event=>{
+ event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)));
+ self.skipWaiting();
+});
+self.addEventListener("activate",event=>{
+ event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith("data2coin-shell-")&&key!==CACHE_NAME).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
+});
 self.addEventListener("fetch",event=>{
  const request=event.request;
  if(request.method!=="GET")return;
@@ -9,8 +14,14 @@ self.addEventListener("fetch",event=>{
  if(url.origin!==self.location.origin)return;
  if(url.pathname.includes("/functions/")||url.pathname.includes("/rest/")||url.pathname.includes("/auth/"))return;
  if(request.mode==="navigate"){
-  event.respondWith(fetch(request).then(response=>{const copy=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put("./",copy));return response}).catch(()=>caches.match("./")));
+  event.respondWith(fetch(request).then(response=>{
+   if(response.ok){const copy=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put("./",copy))}
+   return response;
+  }).catch(()=>caches.match("./")));
   return;
  }
- event.respondWith(caches.match(request).then(cached=>cached||fetch(request).then(response=>{if(response.ok)caches.open(CACHE_NAME).then(cache=>cache.put(request,response.clone()));return response})));
+ event.respondWith(caches.match(request).then(cached=>cached||fetch(request).then(response=>{
+  if(response.ok)caches.open(CACHE_NAME).then(cache=>cache.put(request,response.clone()));
+  return response;
+ })));
 });

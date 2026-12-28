@@ -775,9 +775,9 @@ body.theme-winter .card,body.theme-winter .data-card,body.theme-winter .kingflex
         </div>
       </div>
       <div class="card" style="margin-top:14px;border-color:rgba(255,196,0,.7)">
-        <h2>Special Data Bundles</h2>
-        <p>Find additional data packages supplied by KiNG FLEXY.</p>
-        <button class="primary" type="button" onclick="showPage('special-data')">Explore Special Bundles</button>
+        <h2>Explore Data2Coin Data Bundles</h2>
+        <p>Choose from normal, special and Midnight data bundles.</p>
+        <button class="primary" type="button" onclick="showPage('data');setDataCategory('special')">Explore Data Bundles</button>
       </div>
       <section id="data2coinAdBanner" aria-label="Sponsored advertisement"></section>
       <div class="trust-grid" aria-label="Service information">
@@ -808,45 +808,47 @@ body.theme-winter .card,body.theme-winter .data-card,body.theme-winter .kingflex
     </section>
 
     <section class="page" id="data">
-      <div class="card" style="margin-bottom:14px;border-color:rgba(255,196,0,.7)">
-        <h3>Special Data Bundles</h3>
-        <p>Looking for additional packages? Browse the special bundles supplied by KiNG FLEXY.</p>
-        <button class="secondary" type="button" onclick="showPage('special-data')">View Special Bundles</button>
-      </div>
       <div class="section-intro">
         <h1>Buy Data</h1>
-        <p>Choose your network first. Data2Coin will show packages for that network only.</p>
-        <label for="dataNetwork">Choose recipient network</label>
-        <select id="dataNetwork" aria-label="Choose data network">
-          <option value="MTN">MTN</option>
-          <option value="Telecel">Telecel</option>
-          <option value="AT-iShare">AT iShare</option>
-          <option value="AT-BigTime">AT BigTime</option>
-        </select>
+        <p>Choose the type of bundle you want, then select the recipient network.</p>
       </div>
-      <div id="kingflexyStatus" class="status-message" role="status" aria-live="polite">Loading selected network packages...</div>
-      <div id="kingflexyPackages"></div>
-      <div id="dataCheckout"></div>
-      <div class="notice"><p>Enter your MoMo number as the payer and the destination phone as the recipient. Pay the exact amount to Data2Coin (Haruna Sambiani, 055 389 7766) using the unique payment reference. Delivery starts after the administrator confirms receipt.</p></div>
+      <div class="home-actions" aria-label="Choose data bundle type" style="margin:0 0 18px">
+        <button class="primary data-category-button" type="button" data-category="normal" onclick="setDataCategory('normal')">Normal Data</button>
+        <button class="secondary data-category-button" type="button" data-category="special" onclick="setDataCategory('special')">Special Data</button>
+        <button class="secondary data-category-button" type="button" data-category="midnight" onclick="setDataCategory('midnight')">Midnight Data</button>
+      </div>
+      <div id="normalDataPanel">
+        <div class="section-intro">
+          <label for="dataNetwork">Choose recipient network</label>
+          <select id="dataNetwork" aria-label="Choose data network">
+            <option value="MTN">MTN</option>
+            <option value="Telecel">Telecel</option>
+            <option value="AT-iShare">AT iShare</option>
+            <option value="AT-BigTime">AT BigTime</option>
+          </select>
+        </div>
+        <div id="kingflexyStatus" class="status-message" role="status" aria-live="polite">Loading selected network packages...</div>
+        <div id="kingflexyPackages"></div>
+        <div id="dataCheckout"></div>
+        <div class="notice"><p>Enter your MoMo number as the payer and the destination phone as the recipient. Pay the exact amount to Data2Coin (Haruna Sambiani, 055 389 7766) using the unique payment reference. Delivery starts after the administrator confirms receipt.</p></div>
+      </div>
+      <div id="additionalDataPanel" hidden>
+        <div class="section-intro">
+          <label for="specialDataNetwork">Choose recipient network</label>
+          <select id="specialDataNetwork" aria-label="Choose special or Midnight data network">
+            <option value="MTN">MTN</option>
+            <option value="Telecel">Telecel</option>
+            <option value="AT">AirtelTigo</option>
+          </select>
+        </div>
+        <div id="specialDataStatus" class="status-message" role="status" aria-live="polite">Choose Special Data or Midnight Data to load the catalogue.</div>
+        <div id="specialDataPackages"></div>
+        <div id="specialDataCheckout"></div>
+        <div class="notice"><p>Special and Midnight orders remain pending until Data2Coin manually verifies the MoMo payment. Supplier delivery is not requested before payment approval. Midnight bundles are usable only from 12am to 5am. Never share your MoMo PIN.</p></div>
+      </div>
     </section>
 
-    <section class="page" id="special-data">
-      <div class="section-intro">
-        <button class="secondary" type="button" style="width:auto;margin:0 0 14px" onclick="showPage('data')">← Back to Buy Data</button>
-        <h1>Special Data Bundles</h1>
-        <p>Additional packages supplied by KiNG FLEXY. Choose a network to see the available special bundles.</p>
-        <label for="specialDataNetwork">Choose recipient network</label>
-        <select id="specialDataNetwork">
-          <option value="MTN">MTN</option>
-          <option value="Telecel">Telecel</option>
-          <option value="AT">AirtelTigo</option>
-        </select>
-      </div>
-      <div id="specialDataStatus" class="status-message" role="status" aria-live="polite">Loading special bundles…</div>
-      <div id="specialDataPackages"></div>
-      <div id="specialDataCheckout"></div>
-      <div class="notice"><p>Special bundle orders remain pending until Data2Coin manually verifies the MoMo payment. Supplier delivery is not requested before payment approval. Never share your MoMo PIN.</p></div>
-    </section>
+
 
     <section class="page" id="bills"><div class="section-intro"><h1>Pay Your Bills</h1><p>ECG electricity, Ghana Water, DStv, GOtv and StarTimes.</p></div><div class="notice"><p>Choose a bill service below, then verify your account. Never share your MoMo PIN.</p></div>
       <div class="bill-provider-grid" aria-label="Choose a bill provider">
@@ -909,12 +911,36 @@ const SUPABASE_URL = "https://lulbwtfxavlddcemyfyx.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_-jijVrjmTRU_HJDX33euyw_y89CrW7j";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
+let activeDataCategory = "normal";
+
+function setDataCategory(category) {
+  const allowed = ["normal", "special", "midnight"];
+  activeDataCategory = allowed.includes(category) ? category : "normal";
+  const normalPanel = document.getElementById("normalDataPanel");
+  const additionalPanel = document.getElementById("additionalDataPanel");
+  if (normalPanel) normalPanel.hidden = activeDataCategory !== "normal";
+  if (additionalPanel) additionalPanel.hidden = activeDataCategory === "normal";
+  document.querySelectorAll(".data-category-button").forEach(button => {
+    const active = button.dataset.category === activeDataCategory;
+    button.classList.toggle("primary", active);
+    button.classList.toggle("secondary", !active);
+    button.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+  const status = document.getElementById("specialDataStatus");
+  if (activeDataCategory === "special" || activeDataCategory === "midnight") {
+    if (status) status.textContent = "Loading " + (activeDataCategory === "midnight" ? "Midnight" : "Special") + " bundles…";
+    loadSpecialDataBundles();
+  } else {
+    loadKingflexyPackages();
+  }
+}
+
 function showPage(pageName) {
+  if (pageName === "special-data") { pageName = "data"; activeDataCategory = "special"; }
   document.querySelectorAll(".page").forEach(page => page.classList.toggle("active", page.id === pageName));
   document.querySelectorAll(".nav-button").forEach(button => button.classList.toggle("active", button.dataset.page === pageName));
   window.scrollTo({top:0,behavior:"smooth"});
-  if (pageName === "data") loadKingflexyPackages();
-  if (pageName === "special-data") loadSpecialDataBundles();
+  if (pageName === "data") setDataCategory(activeDataCategory);
 }
 
 function normalizeGhPhone(value) {
@@ -1217,7 +1243,7 @@ async function loadSpecialDataBundles(forceRefresh=false) {
   const box = document.getElementById("specialDataPackages");
   const checkout = document.getElementById("specialDataCheckout");
   if (!status || !box) return;
-  if (!forceRefresh && box.dataset.loadedNetwork === network) return;
+  if (!forceRefresh && box.dataset.loadedNetwork === network + "|" + activeDataCategory) return;
   box.dataset.loadedNetwork = "";
   box.replaceChildren();
   if (checkout) checkout.replaceChildren();
@@ -1234,7 +1260,8 @@ async function loadSpecialDataBundles(forceRefresh=false) {
     rows.forEach(item => {
       if (!(Number(item?.retail_price_ghs) > 0)) return;
       if (item?.product_type === "special" && item?.supplier_pack_id) specialMap.set(String(item.supplier_pack_id), item);
-      if (String(item?.family || "").toLowerCase() === "midnight" && item?.product_type === "standard" && item?.supplier_value) {
+      const familyText = String(item?.family || "").toLowerCase();
+      if (familyText.includes("midnight") && item?.product_type === "standard" && item?.supplier_value) {
         midnightMap.set(String(item.supplier_value) + "|" + String(item.product_size || item.product_name || ""), item);
       }
     });
@@ -1275,9 +1302,14 @@ async function loadSpecialDataBundles(forceRefresh=false) {
         box.appendChild(card);
       });
     };
-    renderGroup("Special Data Bundles", specialProducts, false);
-    renderGroup("Midnight Bundles", midnightProducts, true);
-    box.dataset.loadedNetwork = network;
+    if (activeDataCategory === "special") {
+      renderGroup("Special Data Bundles", specialProducts, false);
+      if (!specialProducts.length) status.textContent = "No Special Data bundles are currently listed for " + network + ".";
+    } else if (activeDataCategory === "midnight") {
+      renderGroup("Midnight Bundles", midnightProducts, true);
+      if (!midnightProducts.length) status.textContent = "No Midnight Data bundles are currently listed for " + network + ".";
+    }
+    box.dataset.loadedNetwork = network + "|" + activeDataCategory;
   } catch (error) {
     console.error("Special bundle catalogue:", error);
     status.textContent = String(error?.message || "Could not load special bundles.");

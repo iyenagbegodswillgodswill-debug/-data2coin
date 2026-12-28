@@ -1,0 +1,26 @@
+{
+  "id": "./admin.html",
+  "name": "Data2Coin Admin",
+  "short_name": "D2C Admin",
+  "description": "Private Data2Coin administration dashboard.",
+  "start_url": "./admin.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#11140f",
+  "theme_color": "#11140f",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./assets/data2coin-icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/data2coin-icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

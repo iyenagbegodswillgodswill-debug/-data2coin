@@ -12,7 +12,7 @@
 
 <meta name="description" content="Buy affordable MTN data bundles and airtime in Ghana with Data2Coin. Pay securely using MTN MoMo, Telecel Cash or AirtelTigo Money.">
 
-<meta name="theme-color" content="#11140f">
+<meta name="theme-color" content="#11140f">\n<link rel="manifest" href="./manifest.webmanifest">
 
 <title>Data2Coin</title>
 <link rel="canonical" href="https://iyenagbegodswillgodswill-debug.github.io/-data2coin/">
@@ -669,6 +669,11 @@ footer{text-align:center;color:#b8ae9b;font-size:11px;margin-top:24px}
 .d2c-ad-copy{padding:14px 16px}.d2c-ad-kicker{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:#ffd34e;font-weight:900}
 .d2c-ad-copy h3{font-size:19px;color:#fff;margin:5px 0}.d2c-ad-copy p{font-size:13px;color:#d2c3a2;margin:0 0 10px}
 .d2c-ad-link{display:inline-block;padding:10px 15px;border-radius:10px;background:#ffc400;color:#171108;text-decoration:none;font-weight:900;font-size:13px}
+.d2c-ad-contact{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12);font-size:12px}
+.d2c-ad-contact span{color:#f3d77d;font-weight:800;margin-right:auto}
+.d2c-ad-contact a{display:inline-block;padding:7px 11px;border-radius:8px;background:#20291d;color:#fff;text-decoration:none;border:1px solid rgba(255,204,0,.45);font-weight:800}
+#data2coinAdBanner.visible{animation:d2cAdFade .35s ease}
+@keyframes d2cAdFade{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 body.theme-christmas{background:radial-gradient(ellipse at 50% 0%,rgba(190,35,35,.2),transparent 38%),linear-gradient(155deg,#080b08,#102014 55%,#080808)}
 body.theme-christmas .home-hero{border-color:#b83b35;background:radial-gradient(circle at 90% 10%,rgba(255,255,255,.12),transparent 30%),linear-gradient(145deg,#3b1113,#0b0b09 72%)}
 body.theme-new_year{background:radial-gradient(ellipse at 80% 5%,rgba(255,210,70,.2),transparent 35%),linear-gradient(155deg,#050505,#15100a 60%,#050505)}
@@ -1594,27 +1599,39 @@ document.addEventListener("DOMContentLoaded", () => {
 
  async function loadAds(){
   const root=document.getElementById("data2coinAdBanner");if(!root)return;
+  let advanceTimer=null;
   try{
    const now=new Date().toISOString();
-   const {data,error}=await sb.from("data2coin_advertisements").select("id,title,advertiser_name,description,media_path,media_type,target_url,placement,created_at").eq("status","active").eq("placement","home_banner").or("starts_at.is.null,starts_at.lte."+now).or("ends_at.is.null,ends_at.gt."+now).order("created_at",{ascending:false}).limit(5);
+   const {data,error}=await sb.from("data2coin_advertisements").select("id,title,advertiser_name,description,media_path,media_type,target_url,placement,created_at").eq("status","active").eq("placement","home_banner").or("starts_at.is.null,starts_at.lte."+now).or("ends_at.is.null,ends_at.gt."+now).order("created_at",{ascending:false}).limit(10);
    if(error)throw error;if(!data?.length){root.classList.remove("visible");return}
    let current=0;
+   const stopAdvance=()=>{if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null}};
+   const nextAd=()=>{stopAdvance();current=(current+1)%data.length;render()};
+   const scheduleNext=(ms)=>{stopAdvance();if(data.length>1)advanceTimer=setTimeout(nextAd,ms)};
    const render=()=>{
-    const ad=data[current];root.replaceChildren();
+    stopAdvance();
+    const ad=data[current];root.replaceChildren();root.dataset.adIndex=String(current);
+    root.classList.remove("visible");
     if(ad.media_path){
      const url=sb.storage.from("bigmk-furniture").getPublicUrl(ad.media_path).data.publicUrl;
      if(ad.media_type==="video"){
-      const video=document.createElement("video");video.className="d2c-ad-media";video.src=url;video.muted=true;video.loop=true;video.playsInline=true;video.autoplay=!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&!navigator.connection?.saveData;video.preload="none";video.setAttribute("aria-label",ad.title+" sponsored video");root.appendChild(video);if(video.autoplay)video.play().catch(()=>{});
-     }else{const img=document.createElement("img");img.className="d2c-ad-media";img.src=url;img.alt=ad.title;img.loading="lazy";root.appendChild(img)}
-    }
+      const video=document.createElement("video");video.className="d2c-ad-media";video.src=url;video.muted=true;video.loop=false;video.playsInline=true;video.autoplay=!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&!navigator.connection?.saveData;video.preload="metadata";video.setAttribute("aria-label",ad.title+" sponsored video");video.addEventListener("ended",nextAd,{once:true});video.addEventListener("error",()=>scheduleNext(8000),{once:true});root.appendChild(video);
+      if(video.autoplay){video.play().then(()=>{if(Number.isFinite(video.duration)&&video.duration>0)scheduleNext(Math.max(5000,Math.ceil(video.duration*1000)+500))}).catch(()=>scheduleNext(8000))}else scheduleNext(8000);
+     }else{const img=document.createElement("img");img.className="d2c-ad-media";img.src=url;img.alt=ad.title;img.loading="lazy";root.appendChild(img);scheduleNext(8000)}
+    }else scheduleNext(8000);
     const copy=document.createElement("div");copy.className="d2c-ad-copy";
     const kicker=document.createElement("div");kicker.className="d2c-ad-kicker";kicker.textContent=ad.advertiser_name&&ad.advertiser_name!=="Data2Coin"?"Sponsored · "+ad.advertiser_name:"Data2Coin promotion";copy.appendChild(kicker);
     const title=document.createElement("h3");title.textContent=ad.title;copy.appendChild(title);
     if(ad.description){const desc=document.createElement("p");desc.textContent=ad.description;copy.appendChild(desc)}
     if(ad.target_url&&/^https:\/\//i.test(ad.target_url)){const link=document.createElement("a");link.className="d2c-ad-link";link.href=ad.target_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Learn more";copy.appendChild(link)}
-    root.appendChild(copy);root.classList.add("visible");
+    const contact=document.createElement("div");contact.className="d2c-ad-contact";
+    const contactLabel=document.createElement("span");contactLabel.textContent="Advertise with Data2Coin";contact.appendChild(contactLabel);
+    const wa=document.createElement("a");wa.href="https://wa.me/233553897766?text="+encodeURIComponent("Hello Data2Coin, I would like to advertise my business.");wa.target="_blank";wa.rel="noopener noreferrer";wa.textContent="WhatsApp";contact.appendChild(wa);
+    const call=document.createElement("a");call.href="tel:+233553897766";call.textContent="Call";contact.appendChild(call);
+    copy.appendChild(contact);root.appendChild(copy);requestAnimationFrame(()=>root.classList.add("visible"));
    };
-   render();if(data.length>1)setInterval(()=>{current=(current+1)%data.length;render()},12000);
+   root.addEventListener("click",e=>{if(e.target.closest("a"))return;});
+   render();
   }catch(error){root.classList.remove("visible");console.warn("Sponsored ads are temporarily unavailable.",error)}
  }
  await loadAds();
@@ -1658,7 +1675,7 @@ function selectBillProvider(biller){utilityBiller.value=biller;document.querySel
  }catch(x){utilityCheckoutFeedback.className="status-message";utilityCheckoutFeedback.textContent=x.message||"Bill checkout could not be prepared."}
  finally{utilityCheckoutButton.disabled=false;utilityCheckoutButton.textContent="Continue to MoMo payment"}
 }</script>
-</body>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(error=>console.warn("Offline install support unavailable.",error)));}</script>\n</body>
 
 
 </html>

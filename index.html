@@ -1268,7 +1268,7 @@ async function loadSpecialDataBundles(forceRefresh=false) {
     const specialProducts = [...specialMap.values()];
     const midnightProducts = [...midnightMap.values()];
     if (!specialProducts.length && !midnightProducts.length) throw new Error("No Special or Midnight bundles are currently listed for " + network + ". Please try again later.");
-    status.textContent = activeDataCategory === "midnight" ? "Midnight bundles are listed for " + network + " and are usable only from 12am to 5am. Checkout is temporarily paused while exact supplier bundle matching is made safe." : "Live Special Data catalogue for " + network + ". Final prices are checked again at checkout.";
+    status.textContent = activeDataCategory === "midnight" ? "Live Midnight bundles for " + network + ". Usable only from 12am to 5am. Exact bundle size and supplier amount are checked again at checkout." : "Live Special Data catalogue for " + network + ". Final prices are checked again at checkout.";
     const renderGroup = (headingText, products, isMidnight) => {
       if (!products.length) return;
       const heading = document.createElement("h2");
@@ -1296,9 +1296,8 @@ async function loadSpecialDataBundles(forceRefresh=false) {
         const choose = document.createElement("button");
         choose.type = "button";
         choose.className = "primary";
-        choose.textContent = isMidnight ? "Midnight checkout coming soon" : "Choose special bundle";
-        if (isMidnight) { choose.disabled = true; choose.setAttribute("aria-disabled", "true"); }
-        else choose.addEventListener("click", () => openSpecialDataCheckout(pkg, network, false));
+        choose.textContent = isMidnight ? "Choose Midnight bundle" : "Choose special bundle";
+        choose.addEventListener("click", () => openSpecialDataCheckout(pkg, network, isMidnight));
         card.append(tag, choose);
         box.appendChild(card);
       });
@@ -1362,13 +1361,13 @@ function openSpecialDataCheckout(pkg, network, isMidnight=false) {
       feedback.textContent = "Enter valid Ghana mobile numbers for both payer and recipient.";
       return;
     }
-    if (isMidnight ? !pkg?.supplier_value : !pkg?.supplier_pack_id) { feedback.textContent = "This bundle has no valid supplier identifier. Please refresh the catalogue."; return; }
+    if (isMidnight ? (!pkg?.supplier_value || !(Number(pkg?.supplier_amount_ghs) > 0)) : !pkg?.supplier_pack_id) { feedback.textContent = "This bundle is missing an exact supplier identifier or amount. Please refresh the catalogue."; return; }
     submit.disabled = true;
     submit.textContent = "Preparing order…";
     feedback.textContent = "Rechecking the supplier catalogue and preparing your order. No payment has been requested yet.";
     try {
       const {data,error} = await supabaseClient.functions.invoke(SPECIAL_ORDER_FUNCTION, {
-        body: { network, product_type: isMidnight ? "standard" : "special", ...(isMidnight ? { supplier_value: String(pkg.supplier_value) } : { supplier_pack_id: String(pkg.supplier_pack_id) }), payer_phone: payerPhone, recipient_phone: recipientPhone }
+        body: { network, product_type: isMidnight ? "standard" : "special", ...(isMidnight ? { bundle_category: "midnight", supplier_value: String(pkg.supplier_value), supplier_amount_ghs: Number(pkg.supplier_amount_ghs) } : { supplier_pack_id: String(pkg.supplier_pack_id) }), payer_phone: payerPhone, recipient_phone: recipientPhone }
       });
       if (error || !data?.success || !data?.order_id || !data?.payment_reference) {
         let message = data?.error || error?.message || "Could not prepare this special bundle order.";

@@ -207,6 +207,7 @@ footer{text-align:center;padding:25px;color:#929a89;font-size:12px}
 <p class="small">These include supplier processing, unclear supplier outcomes and refund-required orders. Do not retry supplier purchases until the original reference has been checked.</p>
 <div id="attentionList"><p class="small">No data loaded.</p></div>
 </div>
+<div class="card" id="additionalBundlesRoom"><h2>Special Data Bundles</h2><p class="small">The existing Special Data Bundles order queue is embedded here. It keeps its separate order records and supplier controls; existing Data, Airtime and Bills operations remain unchanged.</p><iframe src="additional-services-admin.html" title="Special Data Bundles administration" loading="lazy" style="display:block;width:100%;height:1450px;border:1px solid rgba(255,204,0,.25);border-radius:12px;background:#0b0d09"></iframe></div>
 </section>
 </main>
 <footer>Data2Coin Ghana · Private Admin</footer>
@@ -299,7 +300,8 @@ function setupAdminNavigation(){
   ["ai","AI Control Centre","Routine monitoring, safety controls, approvals and audit history."],
   ["marketplace","Marketplace","Manage public marketplace posts."],
   ["advertising","Advertising","Manage adverts and campaigns."],
-  ["appearance","Website Appearance","Manage seasonal themes."]
+  ["appearance","Website Appearance","Manage seasonal themes."],
+  ["special-bundles","Special Data Bundles","Manage the already-working Special Data Bundles orders inside this main dashboard."]
  ];
  const nav=document.createElement("nav");nav.className="admin-page-nav";nav.setAttribute("aria-label","Admin sections");
  const host=document.createElement("div");host.id="adminPageHost";
@@ -330,6 +332,7 @@ function setupAdminNavigation(){
   else if(card.id==="kingflexyMonitor"||title.includes("king flexy"))target="suppliers";
   else if(card.id==="advertisingManager"||title.includes("advertising"))target="advertising";
   else if(card.id==="seasonalManager"||title.includes("seasonal theme"))target="appearance";
+  else if(card.id==="additionalBundlesRoom")target="special-bundles";
   else if(title.includes("public marketplace"))target="marketplace";
   else if(title.includes("direct purchase"))target="orders";
   else if(title.includes("orders requiring attention"))target="manual-review";
@@ -345,7 +348,7 @@ function showAdminPage(id){
  host.querySelectorAll("[data-admin-page]").forEach(page=>page.hidden=page.dataset.adminPage!==id);
  nav.querySelectorAll("button").forEach(button=>{
   const active=button.textContent===(nav.querySelectorAll("button")[Array.from(nav.querySelectorAll("button")).findIndex(b=>b===button)]?.textContent)&&button.textContent===({
-   "manual-review":"Manual Review Centre","overview":"Business Overview","orders":"Data & Airtime Orders","bills":"Utility Bills","payments":"MoMo Notifications","suppliers":"Supplier Wallet","ai":"AI Control Centre","marketplace":"Marketplace","advertising":"Advertising","appearance":"Website Appearance"
+   "manual-review":"Manual Review Centre","overview":"Business Overview","orders":"Data & Airtime Orders","bills":"Utility Bills","payments":"MoMo Notifications","suppliers":"Supplier Wallet","ai":"AI Control Centre","marketplace":"Marketplace","advertising":"Advertising","appearance":"Website Appearance","special-bundles":"Special Data Bundles"
   }[id]);
   if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
  });

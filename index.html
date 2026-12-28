@@ -1221,46 +1221,62 @@ async function loadSpecialDataBundles(forceRefresh=false) {
   box.dataset.loadedNetwork = "";
   box.replaceChildren();
   if (checkout) checkout.replaceChildren();
-  status.textContent = "Checking KiNG FLEXY special bundles for " + network + "…";
+  status.textContent = "Checking KiNG FLEXY Special and Midnight bundles for " + network + "…";
   try {
     const url = SUPABASE_URL + "/functions/v1/" + SPECIAL_CATALOGUE_FUNCTION + "?network=" + encodeURIComponent(network);
     const response = await fetch(url, { method: "GET", headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Accept: "application/json" }, cache: "no-store" });
     const payload = await response.json().catch(() => null);
-    if (!response.ok || !payload?.success) throw new Error(payload?.error || "The special bundle catalogue is temporarily unavailable.");
+    if (!response.ok || !payload?.success) throw new Error(payload?.error || "The bundle catalogue is temporarily unavailable.");
     if ((document.getElementById("specialDataNetwork")?.value || "MTN") !== network) return;
-    const unique = new Map();
-    (Array.isArray(payload.products) ? payload.products : []).filter(item =>
-      item?.product_type === "special" && item?.supplier_pack_id && Number(item?.retail_price_ghs) > 0
-    ).forEach(item => unique.set(String(item.supplier_pack_id), item));
-    const products = [...unique.values()];
-    if (!products.length) throw new Error("No special bundles are currently listed for " + network + ". Please try another network later.");
-    status.textContent = "Live special bundles for " + network + ". The final price is checked again when you create an order.";
-    products.forEach(pkg => {
-      const card = document.createElement("article");
-      card.className = "kingflexy-card";
-      const row = document.createElement("div");
-      row.className = "kingflexy-row";
-      const name = document.createElement("div");
-      name.className = "kingflexy-size";
-      name.textContent = String(pkg.product_name || pkg.product_size || "Special data bundle");
-      const price = document.createElement("div");
-      price.className = "kingflexy-price";
-      price.textContent = money(pkg.retail_price_ghs);
-      row.append(name, price);
-      card.appendChild(row);
-      const detail = [pkg.product_size, pkg.family, pkg.validity].filter(Boolean).map(String).join(" · ");
-      if (detail) { const p = document.createElement("p"); p.className = "kingflexy-note"; p.textContent = detail; card.appendChild(p); }
-      const tag = document.createElement("span");
-      tag.className = "badge";
-      tag.textContent = network + " · Special bundle";
-      const choose = document.createElement("button");
-      choose.type = "button";
-      choose.className = "primary";
-      choose.textContent = "Choose special bundle";
-      choose.addEventListener("click", () => openSpecialDataCheckout(pkg, network));
-      card.append(tag, choose);
-      box.appendChild(card);
+    const rows = Array.isArray(payload.products) ? payload.products : [];
+    const specialMap = new Map();
+    const midnightMap = new Map();
+    rows.forEach(item => {
+      if (!(Number(item?.retail_price_ghs) > 0)) return;
+      if (item?.product_type === "special" && item?.supplier_pack_id) specialMap.set(String(item.supplier_pack_id), item);
+      if (String(item?.family || "").toLowerCase() === "midnight" && item?.product_type === "standard" && item?.supplier_value) {
+        midnightMap.set(String(item.supplier_value) + "|" + String(item.product_size || item.product_name || ""), item);
+      }
     });
+    const specialProducts = [...specialMap.values()];
+    const midnightProducts = [...midnightMap.values()];
+    if (!specialProducts.length && !midnightProducts.length) throw new Error("No Special or Midnight bundles are currently listed for " + network + ". Please try again later.");
+    status.textContent = "Live supplier catalogue for " + network + ". Midnight bundles work only from 12am to 5am. Final prices are checked again at checkout.";
+    const renderGroup = (headingText, products, isMidnight) => {
+      if (!products.length) return;
+      const heading = document.createElement("h2");
+      heading.textContent = headingText;
+      heading.style.margin = "22px 0 12px";
+      box.appendChild(heading);
+      products.forEach(pkg => {
+        const card = document.createElement("article");
+        card.className = "kingflexy-card";
+        const row = document.createElement("div");
+        row.className = "kingflexy-row";
+        const name = document.createElement("div");
+        name.className = "kingflexy-size";
+        name.textContent = String(pkg.product_name || pkg.product_size || (isMidnight ? "Midnight data bundle" : "Special data bundle"));
+        const price = document.createElement("div");
+        price.className = "kingflexy-price";
+        price.textContent = money(pkg.retail_price_ghs);
+        row.append(name, price);
+        card.appendChild(row);
+        const detail = [pkg.product_size, isMidnight ? "12am–5am only" : pkg.family, pkg.validity].filter(Boolean).map(String).join(" · ");
+        if (detail) { const p = document.createElement("p"); p.className = "kingflexy-note"; p.textContent = detail; card.appendChild(p); }
+        const tag = document.createElement("span");
+        tag.className = "badge";
+        tag.textContent = network + (isMidnight ? " · Midnight bundle" : " · Special bundle");
+        const choose = document.createElement("button");
+        choose.type = "button";
+        choose.className = "primary";
+        choose.textContent = isMidnight ? "Choose midnight bundle" : "Choose special bundle";
+        choose.addEventListener("click", () => openSpecialDataCheckout(pkg, network, isMidnight));
+        card.append(tag, choose);
+        box.appendChild(card);
+      });
+    };
+    renderGroup("Special Data Bundles", specialProducts, false);
+    renderGroup("Midnight Bundles", midnightProducts, true);
     box.dataset.loadedNetwork = network;
   } catch (error) {
     console.error("Special bundle catalogue:", error);
@@ -1274,16 +1290,17 @@ async function loadSpecialDataBundles(forceRefresh=false) {
   }
 }
 
-function openSpecialDataCheckout(pkg, network) {
+function openSpecialDataCheckout(pkg, network, isMidnight=false) {
+  const bundleLabel = isMidnight ? "Midnight bundle" : "Special data bundle";
   const host = document.getElementById("specialDataCheckout");
   if (!host) return;
   host.replaceChildren();
   const form = document.createElement("form");
   form.className = "checkout-panel";
   const title = document.createElement("h2");
-  title.textContent = "Order special data bundle";
+  title.textContent = "Order " + bundleLabel;
   const summary = document.createElement("p");
-  summary.textContent = String(pkg.product_name || pkg.product_size || "Special data bundle") + " · " + money(pkg.retail_price_ghs);
+  summary.textContent = String(pkg.product_name || pkg.product_size || bundleLabel) + " · " + money(pkg.retail_price_ghs) + (isMidnight ? " · Usable 12am–5am only" : "");
   const payerLabel = document.createElement("label");
   payerLabel.textContent = "Your MoMo number (payer)";
   const payer = document.createElement("input");
@@ -1298,7 +1315,7 @@ function openSpecialDataCheckout(pkg, network) {
   note.className = "small";
   note.textContent = "Use your own MoMo number as payer. The recipient can be a different person.";
   const submit = document.createElement("button");
-  submit.type = "submit"; submit.className = "primary"; submit.textContent = "Create special bundle order";
+  submit.type = "submit"; submit.className = "primary"; submit.textContent = "Create " + bundleLabel.toLowerCase() + " order";
   const feedback = document.createElement("div");
   feedback.className = "status-message"; feedback.setAttribute("role","status"); feedback.setAttribute("aria-live","polite");
   form.append(title,summary,payerLabel,payer,recipientLabel,recipient,note,submit,feedback);
@@ -1312,13 +1329,13 @@ function openSpecialDataCheckout(pkg, network) {
       feedback.textContent = "Enter valid Ghana mobile numbers for both payer and recipient.";
       return;
     }
-    if (!pkg?.supplier_pack_id) { feedback.textContent = "This special bundle has no valid supplier identifier. Please refresh the catalogue."; return; }
+    if (isMidnight ? !pkg?.supplier_value : !pkg?.supplier_pack_id) { feedback.textContent = "This bundle has no valid supplier identifier. Please refresh the catalogue."; return; }
     submit.disabled = true;
     submit.textContent = "Preparing order…";
     feedback.textContent = "Rechecking the supplier catalogue and preparing your order. No payment has been requested yet.";
     try {
       const {data,error} = await supabaseClient.functions.invoke(SPECIAL_ORDER_FUNCTION, {
-        body: { network, product_type: "special", supplier_pack_id: String(pkg.supplier_pack_id), payer_phone: payerPhone, recipient_phone: recipientPhone }
+        body: { network, product_type: isMidnight ? "standard" : "special", ...(isMidnight ? { supplier_value: String(pkg.supplier_value) } : { supplier_pack_id: String(pkg.supplier_pack_id) }), payer_phone: payerPhone, recipient_phone: recipientPhone }
       });
       if (error || !data?.success || !data?.order_id || !data?.payment_reference) {
         let message = data?.error || error?.message || "Could not prepare this special bundle order.";
@@ -1327,7 +1344,7 @@ function openSpecialDataCheckout(pkg, network) {
       }
       form.replaceChildren();
       const heading = document.createElement("h2");
-      heading.textContent = "Special bundle order created";
+      heading.textContent = (isMidnight ? "Midnight" : "Special bundle") + " order created";
       const warning = document.createElement("div");
       warning.className = "checkout-wait";
       warning.textContent = "PAYMENT REQUIRED — Send the exact amount to the Data2Coin MoMo account below. Your order stays pending until an administrator verifies the payment. No supplier purchase has been sent yet.";
@@ -1361,9 +1378,9 @@ function openSpecialDataCheckout(pkg, network) {
       tracking.textContent = "Order ID: " + data.order_id + ". Keep this reference until Data2Coin confirms your payment.";
       form.append(heading,warning,details,instructions,copy,tracking);
     } catch (error) {
-      feedback.textContent = error?.message || "Could not create the special bundle order.";
+      feedback.textContent = error?.message || "Could not create the bundle order.";
       submit.disabled = false;
-      submit.textContent = "Create special bundle order";
+      submit.textContent = "Create " + bundleLabel.toLowerCase() + " order";
     }
   });
 }

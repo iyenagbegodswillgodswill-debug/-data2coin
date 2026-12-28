@@ -100,19 +100,22 @@ body::after{
   to{transform:translate3d(18px,22px,0) scale(1.12)}
 }
 
-/* BMW-INSPIRED RAINBOW AMBIENT LIGHTING — follows the app frame, not the device screen */
+/* BMW-INSPIRED RAINBOW EDGE LIGHT — a clean, continuously rotating border */
+@property --d2c-edge-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
 .app{min-height:100vh;padding-bottom:100px;position:relative;z-index:1}
 #d2cAmbientLight{
-  position:absolute;inset:7px;z-index:20;pointer-events:none;
-  border:2px solid transparent;border-radius:20px;
+  position:absolute;inset:5px;z-index:20;pointer-events:none;
+  border:3px solid transparent;border-radius:20px;
   background:linear-gradient(transparent,transparent) padding-box,
-    conic-gradient(from 0deg,#ff3158,#ff9d2e,#ffe84a,#45e879,#35d9ff,#5574ff,#bd55ff,#ff3158) border-box;
-  opacity:.42;filter:drop-shadow(0 0 5px rgba(90,170,255,.24));
-  animation:d2cAmbientShift 24s linear infinite;
+    conic-gradient(from var(--d2c-edge-angle),#ff3158,#ff9d2e,#ffe84a,#45e879,#35d9ff,#5574ff,#bd55ff,#ff3158) border-box;
+  opacity:.95;filter:drop-shadow(0 0 5px rgba(75,190,255,.55)) drop-shadow(0 0 11px rgba(190,85,255,.24));
+  animation:d2cEdgeRoll 7s linear infinite;
 }
-@keyframes d2cAmbientShift{to{filter:hue-rotate(360deg) drop-shadow(0 0 7px rgba(90,170,255,.28))}}
-@media(max-width:600px){#d2cAmbientLight{inset:5px;border-radius:14px;opacity:.36}}
-@media(prefers-reduced-motion:reduce){#d2cAmbientLight{animation:none;opacity:.24}}
+@keyframes d2cEdgeRoll{to{--d2c-edge-angle:360deg}}
+/* Seasonal floating particles were obscuring the clean edge-light design. */
+#d2cSeasonEffects{display:none!important}
+@media(max-width:600px){#d2cAmbientLight{inset:4px;border-radius:15px;border-width:2px}}
+@media(prefers-reduced-motion:reduce){#d2cAmbientLight{animation:none;opacity:.8}}
 header{
   background:rgba(19,24,16,.82);
   backdrop-filter:blur(18px);

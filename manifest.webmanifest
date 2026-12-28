@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Data2Coin",
+  "short_name": "Data2Coin",
+  "description": "Buy affordable data bundles and airtime in Ghana.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#11140f",
+  "theme_color": "#11140f",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./assets/data2coin-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

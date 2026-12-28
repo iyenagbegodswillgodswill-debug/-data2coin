@@ -96,6 +96,20 @@ body::after{
   from{transform:translate3d(0,-12px,0) scale(.92)}
   to{transform:translate3d(18px,22px,0) scale(1.12)}
 }
+
+/* SUBTLE BMW-INSPIRED RAINBOW AMBIENT LIGHTING */
+#d2cAmbientLight{
+  position:fixed;inset:7px;z-index:9999;pointer-events:none;
+  border:2px solid transparent;border-radius:20px;
+  background:linear-gradient(transparent,transparent) padding-box,
+    conic-gradient(from 0deg,#ff3158,#ff9d2e,#ffe84a,#45e879,#35d9ff,#5574ff,#bd55ff,#ff3158) border-box;
+  opacity:.42;filter:drop-shadow(0 0 5px rgba(90,170,255,.24));
+  animation:d2cAmbientShift 24s linear infinite;
+}
+@keyframes d2cAmbientShift{to{filter:hue-rotate(360deg) drop-shadow(0 0 7px rgba(90,170,255,.28))}}
+@media(max-width:600px){#d2cAmbientLight{inset:4px;border-radius:14px;opacity:.36}}
+@media(prefers-reduced-motion:reduce){#d2cAmbientLight{animation:none;opacity:.24}}
+
 .app{min-height:100vh;padding-bottom:100px;position:relative;z-index:1}
 header{
   background:rgba(19,24,16,.82);
@@ -756,6 +770,7 @@ body.theme-winter .card,body.theme-winter .data-card,body.theme-winter .kingflex
 
 <body>
 <div id="d2cSeasonEffects" aria-hidden="true"></div>
+<div id="d2cAmbientLight" aria-hidden="true"></div>
 <div class="app">
   <header>
     <div class="brand-row">

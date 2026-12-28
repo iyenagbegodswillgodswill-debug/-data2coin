@@ -1642,7 +1642,18 @@ document.addEventListener("DOMContentLoaded", () => {
     addAdvertiseContact(copy);root.replaceChildren(copy);root.classList.add("visible");return;
    }
    renderAd();
-  }catch(error){root.classList.remove("visible");console.warn("Sponsored ads are temporarily unavailable.",error)}
+  }catch(error){
+   console.warn("Sponsored ads are temporarily unavailable.",error);
+   root.replaceChildren();
+   const copy=document.createElement("div");copy.className="d2c-ad-copy";
+   const title=document.createElement("h3");title.textContent="Advertise with Data2Coin";copy.appendChild(title);
+   const desc=document.createElement("p");desc.textContent="Reach customers across Ghana. Contact us to discuss advertising your business.";copy.appendChild(desc);
+   const contact=document.createElement("div");contact.className="d2c-ad-contact";
+   const label=document.createElement("span");label.textContent="Advertise with Data2Coin";contact.appendChild(label);
+   const wa=document.createElement("a");wa.href="https://wa.me/233553897766?text="+encodeURIComponent("Hello Data2Coin, I would like to advertise my business.");wa.target="_blank";wa.rel="noopener noreferrer";wa.textContent="WhatsApp";contact.appendChild(wa);
+   const call=document.createElement("a");call.href="tel:+233553897766";call.textContent="Call";contact.appendChild(call);
+   copy.appendChild(contact);root.appendChild(copy);root.classList.add("visible");
+  }
  }
  await loadAds();
  const gallery=document.getElementById("bigmkHomeGallery");if(!gallery)return;

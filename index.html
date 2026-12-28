@@ -1268,7 +1268,7 @@ async function loadSpecialDataBundles(forceRefresh=false) {
     const specialProducts = [...specialMap.values()];
     const midnightProducts = [...midnightMap.values()];
     if (!specialProducts.length && !midnightProducts.length) throw new Error("No Special or Midnight bundles are currently listed for " + network + ". Please try again later.");
-    status.textContent = "Live supplier catalogue for " + network + ". Midnight bundles work only from 12am to 5am. Final prices are checked again at checkout.";
+    status.textContent = activeDataCategory === "midnight" ? "Midnight bundles are listed for " + network + " and are usable only from 12am to 5am. Checkout is temporarily paused while exact supplier bundle matching is made safe." : "Live Special Data catalogue for " + network + ". Final prices are checked again at checkout.";
     const renderGroup = (headingText, products, isMidnight) => {
       if (!products.length) return;
       const heading = document.createElement("h2");
@@ -1296,8 +1296,9 @@ async function loadSpecialDataBundles(forceRefresh=false) {
         const choose = document.createElement("button");
         choose.type = "button";
         choose.className = "primary";
-        choose.textContent = isMidnight ? "Choose midnight bundle" : "Choose special bundle";
-        choose.addEventListener("click", () => openSpecialDataCheckout(pkg, network, isMidnight));
+        choose.textContent = isMidnight ? "Midnight checkout coming soon" : "Choose special bundle";
+        if (isMidnight) { choose.disabled = true; choose.setAttribute("aria-disabled", "true"); }
+        else choose.addEventListener("click", () => openSpecialDataCheckout(pkg, network, false));
         card.append(tag, choose);
         box.appendChild(card);
       });
